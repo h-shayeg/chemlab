@@ -2,7 +2,14 @@
 name = "chemlab-backend"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "asyncpg>=0.32.0",
+    "fastapi>=0.168.1",
+    "pydantic-settings>=2.16.4",
+    "redis>=8.2.1",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn[standard]>=0.57.0",
+]
 
 [dependency-groups]
 dev = [
@@ -12,6 +19,7 @@ dev = [
     "pytest-asyncio",
     "pytest-cov",
     "import-linter",
+    "httpx>=0.29.0",
 ]
 
 [tool.ruff]
@@ -27,10 +35,12 @@ select = ["E", "F", "I", "B", "UP", "ASYNC", "S"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
+plugins = ["pydantic.mypy"]
 files = ["app"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
 

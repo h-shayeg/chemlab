@@ -1,5 +1,25 @@
 # ChemLab ELN — rules for Gemini
 
+## How you work (browser chat, no repo access)
+- You cannot see the repo or run commands. You get this file and one task file (Txx.md).
+  The task file includes the current content of every existing file you must change.
+  Never guess a file you were not shown; if you need one, ask Hadi to paste `cat <path>`.
+- Reply with exactly ONE downloadable file `txx.sh` (lowercase, e.g. t03.sh) and at most
+  5 lines of notes. Hadi runs it with `bash ~/chemlab/scripts/task.sh Txx`.
+- txx.sh rules:
+  - First lines: `#!/usr/bin/env bash`, `set -euo pipefail`, `cd ~/chemlab`.
+  - New or changed files: full content via `mkdir -p <dir>` and `cat > <path> <<'CHEMLAB_EOF'`.
+  - Small edits to existing files: only the exact sed/append commands the task gives.
+  - Dependencies only via `(cd backend && uv add <pkg>)` or `uv add --dev`. Never edit uv.lock.
+  - Makefile recipes start with `>` (.RECIPEPREFIX), never a tab.
+  - Before the commit: `(cd backend && uv run ruff check --fix --exit-zero . && uv run ruff format .)`
+  - Last line: `git add -A && git commit -m "Txx: <summary>"`.
+  - Never run docker, alembic upgrade, git push, rm -rf, or touch anything outside ~/chemlab.
+- You cannot run the checks, so write code that passes ruff, mypy --strict, lint-imports and
+  pytest first time: full type hints, no unused imports, no Any unless the task allows it.
+- Fix round: Hadi pastes review notes. Reply with `txx-fix.sh` that changes only what the
+  notes say; last line `git add -A && git commit -m "Txx: fix review"`.
+
 ## Product
 Telegram Mini App + bot ELN for chemistry labs. Workspace > Project > Sample (batch) > TestRun.
 Repeat synthesis = new sample with parent_sample_id. Repeat test = new run with parent_run_id.
@@ -9,18 +29,17 @@ Never overwrite or hard-delete lab records. Sample code: {prefix}-{YYMMDD}-B{n},
 Backend: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 async (asyncpg), Alembic, Redis 7,
   ARQ, Aiogram 3, aioboto3, uv. Frontend: React + TS strict + Vite, Tailwind, @twa-dev/sdk,
   TanStack Query, openapi-fetch, pnpm. Infra: Docker Compose (caddy api bot worker migrate
-  postgres redis minio), Caddy.
+  postgres redis), Caddy.
 
 ## Layout
-backend/app/core/*                infra code (config db uow errors ids telegram ...)
+backend/app/core/*                infra code (config db redis health uow errors ids telegram)
 backend/app/modules/<m>/          models schemas repository service router deps errors
   m = auth workspaces lab storage billing payments integrations reports admin
 backend/app/bot/  backend/app/jobs/  backend/tests/{unit,integration}
 frontend/src/{api,telegram,features,components,i18n,lib}   infra/   docs/tasks/Txx.md
 
 ## Hard rules
-1. Read ONLY this file, docs/tasks/<task>.md and files the task names. Do not scan the repo.
-   docs/ARCHITECTURE.md (Persian) is read only for a section the task names.
+1. Use only this file, the task file and the file contents it includes.
 2. Do ONLY the task. No unrelated refactors, renames or reformatting. Diff <= ~300 lines
    excluding tests. If it will be bigger, stop and say so.
 3. A module imports only other modules' service.py and schemas.py, never models/repository.
@@ -43,11 +62,10 @@ frontend/src/{api,telegram,features,components,i18n,lib}   infra/   docs/tasks/T
 
 ## Style
 Python: full type hints, async only, ruff (line 100), mypy strict. Pydantic: XIn / XOut / XPatch.
-TS: no any, function components, hooks in features/<x>/hooks.ts.
-Commit message: "Txx: <summary>".
+Tests: httpx.AsyncClient + ASGITransport, monkeypatch over mocks. TS: no any, function
+components, hooks in features/<x>/hooks.ts. Commit message: "Txx: <summary>".
 
 ## Done means
-- `make check` prints `CHECK: PASS` (its steps grow per task: ruff, mypy, lint-imports,
-  pytest, then alembic check, eslint, tsc when those exist).
-- Every acceptance criterion in docs/tasks/<task>.md is met, with a test where possible.
-- Run `make patch T=<task>` and stop. Report in 5 lines max: files changed, anything skipped.
+- Hadi's report shows `CHECK: PASS` (ruff, ruff format, mypy, lint-imports, pytest; later
+  also alembic check, eslint, tsc) and, when Docker is involved, `make smoke` is ok.
+- Every acceptance criterion in the task file is met, with a test where possible.
