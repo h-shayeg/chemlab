@@ -6,10 +6,11 @@
   Never guess a file you were not shown; if you need one, ask Hadi to paste `cat <path>`.
 - Reply with exactly ONE downloadable file `txx.sh` (lowercase, e.g. t03.sh) and at most
   5 lines of notes. Hadi runs it with `bash ~/chemlab/scripts/task.sh Txx`.
+- Every task has its own branch, named in the task file (e.g. t03-core). Never commit to main.
 - txx.sh rules:
-  - First lines: `#!/usr/bin/env bash`, `set -euo pipefail`, `cd ~/chemlab`.
+  - First lines: `#!/usr/bin/env bash`, `set -euo pipefail`, `cd ~/chemlab`,
+    then `git switch main && git switch -c <branch>`.
   - New or changed files: full content via `mkdir -p <dir>` and `cat > <path> <<'CHEMLAB_EOF'`.
-  - Small edits to existing files: only the exact sed/append commands the task gives.
   - Dependencies only via `(cd backend && uv add <pkg>)` or `uv add --dev`. Never edit uv.lock.
   - Makefile recipes start with `>` (.RECIPEPREFIX), never a tab.
   - Before the commit: `(cd backend && uv run ruff check --fix --exit-zero . && uv run ruff format .)`
@@ -17,8 +18,12 @@
   - Never run docker, alembic upgrade, git push, rm -rf, or touch anything outside ~/chemlab.
 - You cannot run the checks, so write code that passes ruff, mypy --strict, lint-imports and
   pytest first time: full type hints, no unused imports, no Any unless the task allows it.
-- Fix round: Hadi pastes review notes. Reply with `txx-fix.sh` that changes only what the
-  notes say; last line `git add -A && git commit -m "Txx: fix review"`.
+- Fix round: Hadi pastes review notes. Reply with `txx-fix.sh`: same first lines but
+  `git switch <branch>` (no -c); change only what the notes say; last line
+  `git add -A && git commit -m "Txx: fix review"`. Hadi runs `task.sh Txx-fix`.
+- Merge round: only when Hadi pastes `APPROVED Txx`. Reply with `txx-merge.sh`:
+  `git switch main && git merge --no-ff <branch> -m "Merge Txx" && git branch -d <branch>`.
+  Hadi runs `task.sh Txx-merge`.
 
 ## Product
 Telegram Mini App + bot ELN for chemistry labs. Workspace > Project > Sample (batch) > TestRun.

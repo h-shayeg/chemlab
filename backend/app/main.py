@@ -6,7 +6,9 @@ from fastapi import FastAPI
 from app import __version__
 from app.core.config import get_settings
 from app.core.db import get_engine
+from app.core.error_handlers import install_error_handlers
 from app.core.health import router as health_router
+from app.core.logging import configure_logging, request_context
 from app.core.redis import get_redis
 
 
@@ -18,7 +20,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
-    dev = get_settings().app_env == "dev"
+    settings = get_settings()
+    configure_logging(settings.app_env)
+    dev = settings.app_env == "dev"
     app = FastAPI(
         title="ChemLab ELN",
         version=__version__,
@@ -27,6 +31,8 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json" if dev else None,
         redoc_url=None,
     )
+    install_error_handlers(app)
+    app.middleware("http")(request_context)
     app.include_router(health_router, prefix="/api/v1")
     return app
 

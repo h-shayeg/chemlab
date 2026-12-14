@@ -1,11 +1,11 @@
 .RECIPEPREFIX := >
 .DEFAULT_GOAL := help
-.PHONY: help lint fmt test check up down logs ps smoke
+.PHONY: help lint fmt test check up down logs ps smoke migrate dbcheck
 
 DC := docker compose -f compose.yml -f compose.dev.yml
 
 help:
-> @echo "Targets: lint fmt test check up down logs ps smoke"
+> @echo "Targets: lint fmt test check up down logs ps smoke migrate dbcheck"
 
 lint:
 > cd backend && uv run ruff check .
@@ -37,3 +37,9 @@ ps:
 
 smoke:
 > @curl -sSk https://localhost:8443/api/v1/readyz; echo
+
+migrate:
+> $(DC) exec -T api alembic upgrade head
+
+dbcheck:
+> $(DC) exec -T api alembic check
