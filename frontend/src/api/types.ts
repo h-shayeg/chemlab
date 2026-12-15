@@ -13,3 +13,5 @@ export type SampleOut = components["schemas"]["SampleOut"];
 export type SampleStatus = SampleOut["status"];
 export type PageSampleOut = components["schemas"]["Page_SampleOut_"];
 export type SynthesisConditions = components["schemas"]["SynthesisConditions"];
+export type SampleIn = components["schemas"]["SampleIn"];
+export type SamplePatch = components["schemas"]["SamplePatch"];

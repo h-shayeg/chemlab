@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/errors";
 import { Badge } from "../../components/Badge";
@@ -9,6 +10,7 @@ import { fa } from "../../i18n/fa";
 import { canEdit } from "../../lib/roles";
 import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
+import { useMainButton } from "../../telegram/useMainButton";
 import { useSession } from "../auth/hooks";
 import { SampleList } from "../samples/SampleList";
 import { projectQuery } from "./api";
@@ -25,6 +27,16 @@ export function ProjectPage() {
   return (
     <ProjectDetail ws={workspace.id} projectId={projectId} editable={canEdit(workspace.role)} />
   );
+}
+
+function NewSampleButton({ projectId }: { projectId: string }) {
+  const navigate = useNavigate();
+  const onClick = useCallback(() => {
+    haptic.tap();
+    void navigate(`/p/${projectId}/new-sample`);
+  }, [navigate, projectId]);
+  useMainButton(fa.samples.new, onClick, { enabled: true, loading: false });
+  return null;
 }
 
 interface ProjectDetailProps {
@@ -64,6 +76,8 @@ function ProjectDetail({ ws, projectId, editable }: ProjectDetailProps) {
 
   return (
     <main className="space-y-5 px-4 py-6 text-start">
+      {editable && project.status === "active" ? <NewSampleButton projectId={project.id} /> : null}
+
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-2">
           <h1 className="text-xl font-bold text-text">{project.title}</h1>

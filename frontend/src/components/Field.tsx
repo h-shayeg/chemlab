@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type InputHTMLAttributes, useId } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 
 interface FieldProps extends Omit<UseFormRegisterReturn, "ref"> {
@@ -7,6 +7,10 @@ interface FieldProps extends Omit<UseFormRegisterReturn, "ref"> {
   multiline?: boolean | undefined;
   rows?: number | undefined;
   placeholder?: string | undefined;
+  type?: "text" | "date" | undefined;
+  inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
+  dir?: "ltr" | "rtl" | "auto" | undefined;
+  autoCapitalize?: InputHTMLAttributes<HTMLInputElement>["autoCapitalize"] | undefined;
   ref?: ((instance: HTMLInputElement | HTMLTextAreaElement | null) => void) | undefined;
 }
 
@@ -16,6 +20,10 @@ export function Field({
   multiline = false,
   rows = 4,
   placeholder,
+  type = "text",
+  inputMode,
+  dir,
+  autoCapitalize,
   name,
   onChange,
   onBlur,
@@ -53,7 +61,10 @@ export function Field({
       ) : (
         <input
           id={id}
-          type="text"
+          type={type}
+          inputMode={inputMode}
+          dir={dir}
+          autoCapitalize={autoCapitalize}
           name={name}
           onChange={onChange}
           onBlur={onBlur}
