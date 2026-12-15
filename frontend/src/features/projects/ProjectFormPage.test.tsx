@@ -84,7 +84,7 @@ describe("project_form", () => {
       [`GET ${PROJECTS_PATH}/${created.id}`]: { status: 200, body: created },
     });
 
-    const { router } = renderRoute("/new/project");
+    const { router } = await renderRoute("/new/project");
 
     fireEvent.change(screen.getByLabelText(fa.projects.title), {
       target: { value: "سنتز جدید" },
@@ -119,7 +119,7 @@ describe("project_form", () => {
         }),
     });
 
-    const { queryClient } = renderRoute("/");
+    const { queryClient } = await renderRoute("/");
     expect(await screen.findByText("پروژه موجود")).toBeTruthy();
 
     act(() => {
@@ -154,7 +154,7 @@ describe("project_form", () => {
   });
 
   it("empty_title_disables_main_button", async () => {
-    renderRoute("/new/project");
+    await renderRoute("/new/project");
 
     await waitFor(() => {
       expect(latestMainButton()?.options?.enabled).toBe(false);
@@ -186,7 +186,7 @@ describe("project_form", () => {
       },
     });
 
-    renderRoute("/new/project");
+    await renderRoute("/new/project");
     fireEvent.change(screen.getByLabelText(fa.projects.title), {
       target: { value: "عنوان تکراری" },
     });
@@ -212,7 +212,7 @@ describe("project_form", () => {
       },
     });
 
-    renderRoute("/p/p-1/edit");
+    await renderRoute("/p/p-1/edit");
     const titleInput = (await screen.findByLabelText(fa.projects.title)) as HTMLInputElement;
     expect(titleInput.value).toBe("قدیمی");
 
@@ -243,7 +243,7 @@ describe("project_form", () => {
       },
     });
 
-    renderRoute("/p/p-1/edit", { role: "member" });
+    await renderRoute("/p/p-1/edit", { role: "member" });
     fireEvent.click(await screen.findByRole("button", { name: fa.projects.archive }));
 
     expect(WebApp.showConfirm).toHaveBeenCalledWith(
@@ -266,7 +266,7 @@ describe("project_form", () => {
       [`PATCH ${PROJECTS_PATH}/p-1`]: { status: 200, body: project },
     });
 
-    renderRoute("/p/p-1/edit");
+    await renderRoute("/p/p-1/edit");
     fireEvent.click(await screen.findByRole("button", { name: fa.projects.archive }));
 
     expect(WebApp.showConfirm).toHaveBeenCalledWith(
@@ -281,7 +281,7 @@ describe("project_form", () => {
       [`GET ${PROJECTS_PATH}/p-1`]: { status: 200, body: makeProject() },
     });
 
-    renderRoute("/p/p-1/edit", { role: "member" });
+    await renderRoute("/p/p-1/edit", { role: "member" });
     await screen.findByRole("button", { name: fa.projects.archive });
 
     expect(screen.queryByRole("button", { name: fa.projects.delete })).toBeNull();
@@ -297,7 +297,7 @@ describe("project_form", () => {
       [`GET ${PROJECTS_PATH}`]: { status: 200, body: { items: [], next_cursor: null } },
     });
 
-    const { router } = renderRoute("/p/p-1/edit", { role: "admin" });
+    const { router } = await renderRoute("/p/p-1/edit", { role: "admin" });
     fireEvent.click(await screen.findByRole("button", { name: fa.projects.delete }));
 
     expect(WebApp.showConfirm).toHaveBeenCalledWith(

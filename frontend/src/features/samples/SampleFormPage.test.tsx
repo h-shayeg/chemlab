@@ -91,7 +91,7 @@ describe("sample_form", () => {
       [`POST ${SAMPLES_PATH}`]: { status: 201, body: created },
     });
 
-    const { router } = renderRoute("/p/p1/new-sample");
+    const { router } = await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.form.prefix), {
       target: { value: "ZNO" },
     });
@@ -124,7 +124,7 @@ describe("sample_form", () => {
       [`POST ${SAMPLES_PATH}`]: { status: 201, body: created },
     });
 
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.form.prefix), {
       target: { value: "zno" },
     });
@@ -145,18 +145,18 @@ describe("sample_form", () => {
     });
   });
 
-  it("date_defaults_to_local_today", () => {
+  it("date_defaults_to_local_today", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 15, 0, 30));
 
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
 
     const dateInput = screen.getByLabelText(fa.samples.synthesisDate) as HTMLInputElement;
     expect(dateInput.value).toBe("2026-12-15");
   });
 
   it("prefix_defaults_to_newest_sample_of_project", async () => {
-    const { queryClient, router } = renderRoute("/p/p1/new-sample");
+    const { queryClient, router } = await renderRoute("/p/p1/new-sample");
     queryClient.setQueryData<InfiniteData<PageSampleOut>>(
       sampleKeys.list(TEST_WORKSPACE_ID, "p2", null),
       {
@@ -179,7 +179,7 @@ describe("sample_form", () => {
   });
 
   it("invalid_prefix_disables_main_button", async () => {
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.material), {
       target: { value: "اکسید روی" },
     });
@@ -197,7 +197,7 @@ describe("sample_form", () => {
       [`POST ${SAMPLES_PATH}`]: { status: 201, body: created },
     });
 
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.form.prefix), {
       target: { value: "ZNO" },
     });
@@ -222,7 +222,7 @@ describe("sample_form", () => {
   });
 
   it("invalid_number_shows_error", async () => {
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.cond.temperature_c), {
       target: { value: "گرم" },
     });
@@ -231,7 +231,7 @@ describe("sample_form", () => {
   });
 
   it("ph_above_14_shows_error", async () => {
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.cond.ph), {
       target: { value: "15" },
     });
@@ -245,7 +245,7 @@ describe("sample_form", () => {
       [`POST ${SAMPLES_PATH}`]: { status: 201, body: created },
     });
 
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.form.prefix), {
       target: { value: "ZNO" },
     });
@@ -272,7 +272,7 @@ describe("sample_form", () => {
       [`POST ${SAMPLES_PATH}`]: { status: 201, body: created },
     });
 
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.form.prefix), {
       target: { value: "ZNO" },
     });
@@ -309,7 +309,7 @@ describe("sample_form", () => {
   });
 
   it("reagent_without_name_shows_error", async () => {
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.form.prefix), {
       target: { value: "ZNO" },
     });
@@ -342,7 +342,7 @@ describe("sample_form", () => {
       },
     });
 
-    renderRoute("/p/p1/new-sample");
+    await renderRoute("/p/p1/new-sample");
     fireEvent.change(screen.getByLabelText(fa.samples.form.prefix), {
       target: { value: "ZNO" },
     });
@@ -376,7 +376,7 @@ describe("sample_form", () => {
       [`GET ${SAMPLES_PATH}/s1`]: { status: 200, body: sample },
     });
 
-    renderRoute("/s/s1/edit");
+    await renderRoute("/s/s1/edit");
 
     const materialInput = (await screen.findByLabelText(fa.samples.material)) as HTMLInputElement;
     expect(materialInput.value).toBe("دی‌اکسید تیتانیوم");
@@ -408,7 +408,7 @@ describe("sample_form", () => {
       [`GET ${SAMPLES_PATH}/s1`]: { status: 200, body: makeSample() },
     });
 
-    renderRoute("/s/s1/edit");
+    await renderRoute("/s/s1/edit");
     await screen.findByLabelText(fa.samples.material);
 
     expect(screen.queryByLabelText(fa.samples.form.prefix)).toBeNull();
@@ -425,7 +425,7 @@ describe("sample_form", () => {
       },
     });
 
-    renderRoute("/s/s1/edit");
+    await renderRoute("/s/s1/edit");
     const notesInput = await screen.findByLabelText(fa.samples.notes);
     fireEvent.change(notesInput, { target: { value: "جدید" } });
 
@@ -454,7 +454,7 @@ describe("sample_form", () => {
       },
     });
 
-    renderRoute("/s/s1/edit");
+    await renderRoute("/s/s1/edit");
     const tempInput = await screen.findByLabelText(fa.samples.cond.temperature_c);
     fireEvent.change(tempInput, { target: { value: "90" } });
 
@@ -480,7 +480,7 @@ describe("sample_form", () => {
       [`PATCH ${SAMPLES_PATH}/s1`]: { status: 200, body: sample },
     });
 
-    renderRoute("/s/s1/edit");
+    await renderRoute("/s/s1/edit");
     await screen.findByLabelText(fa.samples.material);
 
     await waitFor(() => {

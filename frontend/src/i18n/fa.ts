@@ -6,6 +6,7 @@ export const fa = {
     saving: "در حال ثبت...",
     saveFailed: "ذخیره نشد. دوباره تلاش کنید.",
     actionFailed: "انجام نشد. دوباره تلاش کنید.",
+    pageLoadFailed: "صفحه باز نشد. اتصال اینترنت را بررسی کنید.",
     edit: "ویرایش",
     loadMore: "بیشتر",
   },
@@ -59,6 +60,12 @@ export const fa = {
     details: "مشخصات",
     synthesisDate: "تاریخ سنتز",
     repeatOf: (code: string) => `تکرارِ ${code}`,
+    repeat: {
+      button: "تکرار نمونه",
+      title: "تکرار نمونه",
+      info: "پیشوند و شرایط سنتز از نمونهٔ اصلی کپی می‌شود.",
+      projectArchived: "این پروژه بایگانی شده و نمونهٔ جدید نمی‌پذیرد.",
+    },
     conditions: "شرایط سنتز",
     cond: {
       temperature_c: "دما (°C)",

@@ -198,23 +198,33 @@ function SampleDetail({
           <h1 className="min-w-0 break-all text-xl font-bold text-text">
             <bdi dir="ltr">{sample.code}</bdi>
           </h1>
-          <div className="flex shrink-0 items-center gap-2">
-            <SampleStatusBadge status={sample.status} />
-            {editable ? (
-              <button
-                type="button"
-                onClick={() => {
-                  haptic.tap();
-                  void navigate(`/s/${sample.id}/edit`);
-                }}
-                className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
-              >
-                {fa.common.edit}
-              </button>
-            ) : null}
-          </div>
+          <SampleStatusBadge status={sample.status} />
         </div>
         <p className="text-base text-subtitle">{sample.material_name}</p>
+        {editable ? (
+          <div className="flex gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                void navigate(`/s/${sample.id}/edit`);
+              }}
+              className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
+            >
+              {fa.common.edit}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                void navigate(`/s/${sample.id}/repeat`);
+              }}
+              className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
+            >
+              {fa.samples.repeat.button}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <Section title={fa.samples.details}>
