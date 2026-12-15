@@ -10,12 +10,15 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_ignore_empty=True, extra="ignore")
 
     app_env: Literal["dev", "test", "prod"] = "dev"
+    domain: str = "localhost"
     database_url: str = "postgresql+asyncpg://chemlab:chemlab@localhost:5432/chemlab"
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = ""
     jwt_ttl_minutes: int = 60
     telegram_bot_token: str = ""
     telegram_legacy_bot_tokens: str = ""
+    telegram_webhook_secret: str = ""
+    webapp_url: str = ""
     auth_max_age_seconds: int = 86400
     rate_limit_auth_per_min: int = 10
     rate_limit_user_per_min: int = 120
@@ -29,6 +32,10 @@ class Settings(BaseSettings):
             tokens.extend(t.strip() for t in self.telegram_legacy_bot_tokens.split(","))
         return [t for t in tokens if t]
 
+    @property
+    def webapp_url_resolved(self) -> str:
+        return self.webapp_url.strip() or f"https://{self.domain}/"
+
     @model_validator(mode="after")
     def _validate_auth(self) -> Self:
         if self.app_env == "prod":
@@ -37,6 +44,9 @@ class Settings(BaseSettings):
                 raise ValueError(msg)
             if not self.telegram_bot_token.strip():
                 msg = "telegram_bot_token is required in prod"
+                raise ValueError(msg)
+            if not self.telegram_webhook_secret.strip():
+                msg = "telegram_webhook_secret is required in prod"
                 raise ValueError(msg)
         elif not self.jwt_secret:
             self.jwt_secret = secrets.token_urlsafe(32)
