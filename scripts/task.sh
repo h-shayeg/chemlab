@@ -39,17 +39,17 @@ main() {
     fi
     echo "== git"; git status --short; git log --oneline -3
     if [ -n "$(git status --porcelain)" ]; then
-      echo "== UNCOMMITTED changes"; git add -N .; git diff HEAD -- . ':(exclude)*.lock'
+      echo "== UNCOMMITTED changes"; git add -N .; git diff HEAD -- . ':(exclude)*.lock' ':(exclude)*-lock.yaml'
     fi
     B=$(git branch --show-current)
     if [ "$B" != "main" ]; then
       echo "== branch $B"
       git log --oneline main..HEAD
       git diff --stat main...HEAD
-      git diff main...HEAD -- . ':(exclude)*.lock' ':(exclude)GEMINI.md' ':(exclude)docs/*'
+      git diff main...HEAD -- . ':(exclude)*.lock' ':(exclude)*-lock.yaml' ':(exclude)GEMINI.md' ':(exclude)docs/*'
     else
       git show --stat HEAD
-      git show HEAD -- . ':(exclude)*.lock' ':(exclude)GEMINI.md' ':(exclude)docs/*'
+      git show HEAD -- . ':(exclude)*.lock' ':(exclude)*-lock.yaml' ':(exclude)GEMINI.md' ':(exclude)docs/*'
     fi
   } > "$D/$T.patch" 2>&1
   grep -E "CHECK: (PASS|FAIL)|^== smoke" -A1 "$D/$T.patch" | head -n 4

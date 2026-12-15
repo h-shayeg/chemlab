@@ -79,3 +79,14 @@ components, hooks in features/<x>/hooks.ts. Commit message: "Txx: <summary>".
 - Hadi's report shows `CHECK: PASS` (ruff, ruff format, mypy, lint-imports, pytest; later
   also alembic check, eslint, tsc) and, when Docker is involved, `make smoke` is ok.
 - Every acceptance criterion in the task file is met, with a test where possible.
+
+## Frontend rules
+- Dependencies only via `(cd frontend && pnpm add <pkg>)` or `pnpm add -D`. Never edit
+  pnpm-lock.yaml or write versions into package.json by hand.
+- Before the commit also run `(cd frontend && pnpm exec biome check --write .)`.
+- Code must pass `pnpm run check` first time: Biome, `tsc --noEmit` (strict,
+  noUncheckedIndexedAccess), Vitest, `vite build`. No `any`, no non-null `!` without reason.
+- Only `src/telegram/sdk.ts` imports `@twa-dev/sdk`. Tests mock that module.
+- RTL: logical utilities only (ms/me/ps/pe/start/end/text-start/text-end). Colours only
+  from the Telegram theme names in `src/index.css`. Strings only from `src/i18n/fa.ts`.
+- React Router 8: imports from `react-router`, `RouterProvider` from `react-router/dom`.
