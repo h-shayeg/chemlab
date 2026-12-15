@@ -6,7 +6,13 @@ import {
 } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { unwrap } from "../../api/errors";
-import type { PageSampleOut, SampleStatus } from "../../api/types";
+import type {
+  PageSampleOut,
+  SampleIn,
+  SampleOut,
+  SamplePatch,
+  SampleStatus,
+} from "../../api/types";
 
 export const sampleKeys = {
   all: (ws: string) => ["samples", ws] as const,
@@ -44,6 +50,48 @@ export function sampleQuery(ws: string, id: string) {
         params: { path: { ws, sample_id: id } },
       });
       return unwrap(res);
+    },
+  });
+}
+
+export function useCreateSample(ws: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: SampleIn): Promise<SampleOut> => {
+      const res = await api.POST("/w/{ws}/samples", {
+        params: { path: { ws } },
+        body,
+      });
+      return unwrap(res);
+    },
+    onSuccess: (created) => {
+      queryClient.setQueryData(sampleKeys.detail(ws, created.id), created);
+      void queryClient.invalidateQueries({
+        queryKey: sampleKeys.all(ws),
+        predicate: (query) => query.queryKey[2] !== "detail" || query.queryKey[3] !== created.id,
+      });
+    },
+  });
+}
+
+export function useUpdateSample(ws: string, id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: SamplePatch): Promise<SampleOut> => {
+      const res = await api.PATCH("/w/{ws}/samples/{sample_id}", {
+        params: { path: { ws, sample_id: id } },
+        body,
+      });
+      return unwrap(res);
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(sampleKeys.detail(ws, id), updated);
+      void queryClient.invalidateQueries({
+        queryKey: sampleKeys.all(ws),
+        predicate: (query) => query.queryKey[2] !== "detail" || query.queryKey[3] !== id,
+      });
     },
   });
 }

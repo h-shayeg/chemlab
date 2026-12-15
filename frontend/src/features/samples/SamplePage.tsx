@@ -10,7 +10,7 @@ import { Section } from "../../components/Section";
 import { fa } from "../../i18n/fa";
 import { formatDate } from "../../lib/format";
 import { goBackOr } from "../../lib/nav";
-import { canDelete } from "../../lib/roles";
+import { canDelete, canEdit } from "../../lib/roles";
 import { confirm } from "../../telegram/confirm";
 import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
@@ -108,6 +108,7 @@ export function SamplePage() {
       key={sampleId}
       ws={workspace.id}
       sampleId={sampleId}
+      editable={canEdit(workspace.role)}
       deletable={canDelete(workspace.role)}
     />
   );
@@ -136,10 +137,12 @@ function ParentSampleRow({ ws, parentId }: { ws: string; parentId: string }) {
 function SampleDetail({
   ws,
   sampleId,
+  editable,
   deletable,
 }: {
   ws: string;
   sampleId: string;
+  editable: boolean;
   deletable: boolean;
 }) {
   const navigate = useNavigate();
@@ -195,7 +198,21 @@ function SampleDetail({
           <h1 className="min-w-0 break-all text-xl font-bold text-text">
             <bdi dir="ltr">{sample.code}</bdi>
           </h1>
-          <SampleStatusBadge status={sample.status} />
+          <div className="flex shrink-0 items-center gap-2">
+            <SampleStatusBadge status={sample.status} />
+            {editable ? (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic.tap();
+                  void navigate(`/s/${sample.id}/edit`);
+                }}
+                className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
+              >
+                {fa.common.edit}
+              </button>
+            ) : null}
+          </div>
         </div>
         <p className="text-base text-subtitle">{sample.material_name}</p>
       </div>
