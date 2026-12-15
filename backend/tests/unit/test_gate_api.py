@@ -49,9 +49,9 @@ def gate_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[FakeRedis, FakeT
 
 @pytest.mark.asyncio
 async def test_gate_blocks_non_member(gate_env: tuple[FakeRedis, FakeTelegram]) -> None:
-    _ = gate_env
+    del gate_env
     app = _build_app()
-    token = create_access_token(user_id=uuid4(), telegram_id=42)
+    token, _ = create_access_token(user_id=uuid4(), telegram_id=42)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.get(
@@ -74,7 +74,7 @@ async def test_gate_allows_member(gate_env: tuple[FakeRedis, FakeTelegram]) -> N
     _fake_redis, fake_telegram = gate_env
     fake_telegram.members.add(42)
     app = _build_app()
-    token = create_access_token(user_id=uuid4(), telegram_id=42)
+    token, _ = create_access_token(user_id=uuid4(), telegram_id=42)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.get(
@@ -90,7 +90,7 @@ async def test_gate_allows_member(gate_env: tuple[FakeRedis, FakeTelegram]) -> N
 async def test_me_gate_endpoint(gate_env: tuple[FakeRedis, FakeTelegram]) -> None:
     fake_redis, fake_telegram = gate_env
     app = _build_app()
-    token = create_access_token(user_id=uuid4(), telegram_id=42)
+    token, _ = create_access_token(user_id=uuid4(), telegram_id=42)
     headers = {"Authorization": f"Bearer {token}"}
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -117,7 +117,7 @@ async def test_me_gate_refresh_passes_flag(
     gate_env: tuple[FakeRedis, FakeTelegram],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _ = gate_env
+    del gate_env
     seen: list[tuple[int, bool]] = []
 
     async def _spy_is_member(telegram_id: int, refresh: bool = False) -> bool:
@@ -126,7 +126,7 @@ async def test_me_gate_refresh_passes_flag(
 
     monkeypatch.setattr("app.core.gate.is_member", _spy_is_member)
     app = _build_app()
-    token = create_access_token(user_id=uuid4(), telegram_id=99)
+    token, _ = create_access_token(user_id=uuid4(), telegram_id=99)
     headers = {"Authorization": f"Bearer {token}"}
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
