@@ -108,3 +108,29 @@ class SampleOut(BaseModel):
     created_by: UUID
     created_at: datetime
     updated_at: datetime
+
+
+class SamplePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    material_name: MaterialName | None = None
+    conditions: SynthesisConditions | None = None
+    notes: str | None = Field(default=None, max_length=5000)
+    status: SampleStatus | None = None
+    metadata: dict[str, Any] | None = None
+
+    @field_validator("material_name", "status", "conditions", "metadata")
+    @classmethod
+    def _reject_null[T](cls, value: T | None) -> T:
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
+
+
+class SampleRepeatIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    synthesis_date: date
+    material_name: MaterialName | None = None
+    notes: str | None = Field(default=None, max_length=5000)
+    status: SampleStatus = "done"

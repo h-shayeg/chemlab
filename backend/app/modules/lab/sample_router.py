@@ -8,7 +8,13 @@ from app.core.gate import GateDep
 from app.core.pagination import Page
 from app.core.uow import UowDep
 from app.modules.lab import sample_service
-from app.modules.lab.schemas import SampleIn, SampleOut, SampleStatus
+from app.modules.lab.schemas import (
+    SampleIn,
+    SampleOut,
+    SamplePatch,
+    SampleRepeatIn,
+    SampleStatus,
+)
 
 router = APIRouter(
     prefix="/w/{ws}",
@@ -33,6 +39,35 @@ async def get_sample(
     uow: UowDep,
 ) -> SampleOut:
     return await sample_service.get_sample(uow, ctx, sample_id)
+
+
+@router.patch("/samples/{sample_id}", response_model=SampleOut)
+async def update_sample(
+    sample_id: UUID,
+    patch: SamplePatch,
+    ctx: WorkspaceCtxDep,
+    uow: UowDep,
+) -> SampleOut:
+    return await sample_service.update_sample(uow, ctx, sample_id, patch)
+
+
+@router.delete("/samples/{sample_id}", status_code=204)
+async def delete_sample(
+    sample_id: UUID,
+    ctx: WorkspaceCtxDep,
+    uow: UowDep,
+) -> None:
+    await sample_service.delete_sample(uow, ctx, sample_id)
+
+
+@router.post("/samples/{sample_id}/repeat", response_model=SampleOut, status_code=201)
+async def repeat_sample(
+    sample_id: UUID,
+    data: SampleRepeatIn,
+    ctx: WorkspaceCtxDep,
+    uow: UowDep,
+) -> SampleOut:
+    return await sample_service.repeat_sample(uow, ctx, sample_id, data)
 
 
 @router.get("/projects/{project_id}/samples", response_model=Page[SampleOut])
