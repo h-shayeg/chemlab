@@ -10,6 +10,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.core import ratelimit
 from app.core.config import get_settings
 from app.core.errors import Unauthorized
+from app.core.logging import get_logger
+
+JWT_LEEWAY_SECONDS = 30
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -48,19 +51,23 @@ def decode_access_token(token: str) -> CurrentUser:
             token,
             settings.jwt_secret,
             algorithms=["HS256"],
+            leeway=JWT_LEEWAY_SECONDS,
             options={"require": ["exp", "iat", "sub"]},
         )
     except jwt.PyJWTError as exc:
+        get_logger().warning("jwt_rejected", reason=type(exc).__name__)
         raise Unauthorized("Invalid token") from exc
 
     sub = payload.get("sub")
     tg = payload.get("tg")
     if not isinstance(sub, str) or isinstance(tg, bool) or not isinstance(tg, int):
+        get_logger().warning("jwt_rejected", reason="bad_claims")
         raise Unauthorized("Invalid token")
 
     try:
         user_id = UUID(sub)
     except ValueError as exc:
+        get_logger().warning("jwt_rejected", reason="bad_claims")
         raise Unauthorized("Invalid token") from exc
 
     return CurrentUser(user_id=user_id, telegram_id=tg)
