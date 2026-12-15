@@ -52,13 +52,17 @@ describe("project_page", () => {
           updated_at: "2026-12-01T00:00:00Z",
         },
       },
+      [`GET /api/v1/w/${TEST_WORKSPACE_ID}/projects/p-arch/samples`]: {
+        status: 200,
+        body: { items: [], next_cursor: null },
+      },
     });
 
     renderRoute("/p/p-arch");
 
     expect(await screen.findByText(fa.projects.archived)).toBeTruthy();
     expect(screen.getByText("پروژه بایگانی")).toBeTruthy();
-    expect(screen.getByText(fa.samples.comingSoon)).toBeTruthy();
+    expect(await screen.findByText(fa.samples.empty)).toBeTruthy();
   });
 
   it("not_found_message_on_404", async () => {
