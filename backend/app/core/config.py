@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     auth_max_age_seconds: int = 86400
     rate_limit_auth_per_min: int = 10
     rate_limit_user_per_min: int = 120
+    required_channel_id: str = ""
+    channel_url: str = ""
 
     @property
     def bot_tokens(self) -> list[str]:

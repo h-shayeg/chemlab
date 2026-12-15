@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Request
 
-from app.core import ratelimit
+from app.core import gate, ratelimit
 from app.core.config import get_settings
 from app.core.security import CurrentUserDep
 from app.core.uow import UowDep
 from app.modules.auth import service
-from app.modules.auth.schemas import AuthOut, TelegramAuthIn
+from app.modules.auth.schemas import AuthOut, GateOut, TelegramAuthIn
 from app.modules.workspaces import service as workspaces_service
 from app.modules.workspaces.schemas import SignInOut
 
@@ -30,3 +30,13 @@ async def get_me(
     uow: UowDep,
 ) -> SignInOut:
     return await workspaces_service.get_me(uow, current_user.user_id)
+
+
+@router.get("/me/gate", response_model=GateOut)
+async def get_me_gate(
+    current_user: CurrentUserDep,
+    refresh: bool = False,
+) -> GateOut:
+    settings = get_settings()
+    member = await gate.is_member(current_user.telegram_id, refresh=refresh)
+    return GateOut(member=member, channel_url=settings.channel_url)

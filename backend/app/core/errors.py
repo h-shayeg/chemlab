@@ -6,8 +6,14 @@ class DomainError(Exception):
     status_code: ClassVar[int] = 400
     default_message: ClassVar[str] = "Domain error"
 
-    def __init__(self, message: str | None = None) -> None:
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        extra: dict[str, str] | None = None,
+    ) -> None:
         self.message: str = message if message is not None else self.default_message
+        self.extra: dict[str, str] = dict(extra) if extra is not None else {}
         super().__init__(self.message)
 
 

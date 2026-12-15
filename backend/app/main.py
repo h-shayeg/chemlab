@@ -10,12 +10,14 @@ from app.core.error_handlers import install_error_handlers
 from app.core.health import router as health_router
 from app.core.logging import configure_logging, request_context
 from app.core.redis import get_redis
+from app.core.telegram import close_telegram
 from app.modules.auth.router import router as auth_router
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
+    await close_telegram()
     await get_engine().dispose()
     await get_redis().aclose()
 

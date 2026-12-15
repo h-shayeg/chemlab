@@ -11,7 +11,7 @@ async def _handle_domain_error(request: Request, exc: Exception) -> JSONResponse
         return await _handle_unhandled_error(request, exc)
     return JSONResponse(
         status_code=exc.status_code,
-        content={"error": {"code": exc.code, "message": exc.message}},
+        content={"error": {"code": exc.code, "message": exc.message, **exc.extra}},
     )
 
 

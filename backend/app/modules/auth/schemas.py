@@ -15,3 +15,8 @@ class AuthOut(BaseModel):
     expires_in: int
     user: UserOut
     workspaces: list[WorkspaceOut]
+
+
+class GateOut(BaseModel):
+    member: bool
+    channel_url: str
