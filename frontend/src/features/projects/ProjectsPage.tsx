@@ -1,0 +1,147 @@
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { useNavigate } from "react-router";
+import type { Role } from "../../api/types";
+import { EmptyState } from "../../components/EmptyState";
+import { ErrorScreen } from "../../components/ErrorScreen";
+import { ListItem } from "../../components/ListItem";
+import { LoadMore } from "../../components/LoadMore";
+import { ScreenSkeleton } from "../../components/ScreenSkeleton";
+import { Section } from "../../components/Section";
+import { fa } from "../../i18n/fa";
+import { canEdit } from "../../lib/roles";
+import { haptic } from "../../telegram/haptics";
+import { useMainButton } from "../../telegram/useMainButton";
+import { useSession } from "../auth/hooks";
+import { type ProjectStatus, projectListQuery, projectQuery } from "./api";
+
+function NewProjectButton() {
+  const navigate = useNavigate();
+  const onClick = useCallback(() => {
+    haptic.tap();
+    void navigate("/new/project");
+  }, [navigate]);
+  useMainButton(fa.projects.new, onClick, { enabled: true, loading: false });
+  return null;
+}
+
+export function ProjectsPage() {
+  const { user, workspace } = useSession();
+  const displayName = user.first_name || user.username || "";
+
+  if (!workspace) {
+    return (
+      <main className="px-4 py-6 text-start">
+        <p className="text-base text-text">{fa.home.greeting(displayName)}</p>
+        <EmptyState message={fa.home.empty} />
+      </main>
+    );
+  }
+
+  return (
+    <ProjectsList
+      ws={workspace.id}
+      workspaceName={workspace.name}
+      displayName={displayName}
+      role={workspace.role}
+    />
+  );
+}
+
+interface ProjectsListProps {
+  ws: string;
+  workspaceName: string;
+  displayName: string;
+  role: Role;
+}
+
+function ProjectsList({ ws, workspaceName, displayName, role }: ProjectsListProps) {
+  const [status, setStatus] = useState<ProjectStatus>("active");
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const query = useInfiniteQuery(projectListQuery(ws, status));
+
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+
+  return (
+    <main className="space-y-4 px-4 py-6 text-start">
+      {canEdit(role) ? <NewProjectButton /> : null}
+
+      <header>
+        <h1 className="text-xl font-bold text-text">{fa.home.title}</h1>
+        <p className="mt-1 text-base text-text">{fa.home.greeting(displayName)}</p>
+        <p className="mt-0.5 text-sm text-hint">{workspaceName}</p>
+      </header>
+
+      <div className="grid grid-cols-2 rounded-xl bg-secondary-bg p-1">
+        {(
+          [
+            ["active", fa.projects.active],
+            ["archived", fa.projects.archivedTab],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={status === value}
+            onClick={() => {
+              if (status !== value) {
+                haptic.tap();
+                setStatus(value);
+              }
+            }}
+            className={`rounded-lg py-1.5 text-sm font-medium transition-colors ${
+              status === value ? "bg-section-bg text-text shadow-xs" : "text-hint"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {query.isPending ? (
+        <ScreenSkeleton />
+      ) : query.isError ? (
+        <ErrorScreen
+          message={fa.session.error}
+          actionText={fa.common.retry}
+          onAction={() => {
+            void query.refetch();
+          }}
+        />
+      ) : items.length === 0 ? (
+        <EmptyState message={fa.home.empty} />
+      ) : (
+        <div>
+          <Section>
+            {items.map((project) => {
+              const isTemp = project.id.startsWith("temp-");
+              return (
+                <ListItem
+                  key={project.id}
+                  title={project.title}
+                  subtitle={isTemp ? fa.common.saving : project.description}
+                  disabled={isTemp}
+                  onClick={() => {
+                    haptic.tap();
+                    void navigate(`/p/${project.id}`);
+                  }}
+                  onPrefetch={() => {
+                    void queryClient.prefetchQuery(projectQuery(ws, project.id));
+                  }}
+                />
+              );
+            })}
+          </Section>
+          <LoadMore
+            hasNextPage={query.hasNextPage}
+            isLoading={query.isFetchingNextPage}
+            onLoadMore={() => {
+              void query.fetchNextPage();
+            }}
+          />
+        </div>
+      )}
+    </main>
+  );
+}

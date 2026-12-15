@@ -2,6 +2,11 @@ export const fa = {
   appName: "ChemLab",
   common: {
     retry: "تلاش دوباره",
+    save: "ذخیره",
+    saving: "در حال ثبت...",
+    saveFailed: "ذخیره نشد. دوباره تلاش کنید.",
+    edit: "ویرایش",
+    loadMore: "بیشتر",
   },
   outside: {
     title: "فقط داخل تلگرام",
@@ -21,6 +26,25 @@ export const fa = {
     title: "پروژه‌ها",
     empty: "هنوز پروژه‌ای نیست",
     greeting: (name: string) => `سلام ${name}`,
+  },
+  projects: {
+    new: "پروژه جدید",
+    active: "فعال",
+    archivedTab: "بایگانی",
+    archived: "بایگانی‌شده",
+    title: "عنوان",
+    description: "توضیحات",
+    titleRequired: "عنوان را وارد کنید.",
+    archive: "بایگانی پروژه",
+    unarchive: "بازگرداندن از بایگانی",
+    delete: "حذف پروژه",
+    confirmArchive: "این پروژه بایگانی شود؟",
+    confirmDelete: "این پروژه حذف شود؟",
+    notFound: "پروژه پیدا نشد.",
+  },
+  samples: {
+    title: "نمونه‌ها",
+    comingSoon: "فهرست نمونه‌ها به‌زودی.",
   },
   notFound: {
     title: "صفحه پیدا نشد",
