@@ -1,0 +1,97 @@
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useParams } from "react-router";
+import { ApiError } from "../../api/errors";
+import { Badge } from "../../components/Badge";
+import { EmptyState } from "../../components/EmptyState";
+import { ErrorScreen } from "../../components/ErrorScreen";
+import { ScreenSkeleton } from "../../components/ScreenSkeleton";
+import { Section } from "../../components/Section";
+import { fa } from "../../i18n/fa";
+import { canEdit } from "../../lib/roles";
+import { haptic } from "../../telegram/haptics";
+import { useBackButton } from "../../telegram/useBackButton";
+import { useSession } from "../auth/hooks";
+import { projectQuery } from "./api";
+
+export function ProjectPage() {
+  useBackButton();
+  const { projectId } = useParams();
+  const { workspace } = useSession();
+
+  if (!workspace || !projectId) {
+    return <EmptyState message={fa.projects.notFound} />;
+  }
+
+  return (
+    <ProjectDetail ws={workspace.id} projectId={projectId} editable={canEdit(workspace.role)} />
+  );
+}
+
+interface ProjectDetailProps {
+  ws: string;
+  projectId: string;
+  editable: boolean;
+}
+
+function ProjectDetail({ ws, projectId, editable }: ProjectDetailProps) {
+  const navigate = useNavigate();
+  const query = useQuery(projectQuery(ws, projectId));
+
+  if (query.isPending) {
+    return <ScreenSkeleton />;
+  }
+
+  if (query.isError) {
+    if (query.error instanceof ApiError && query.error.status === 404) {
+      return (
+        <main className="px-4 py-6">
+          <EmptyState message={fa.projects.notFound} />
+        </main>
+      );
+    }
+    return (
+      <ErrorScreen
+        message={fa.session.error}
+        actionText={fa.common.retry}
+        onAction={() => {
+          void query.refetch();
+        }}
+      />
+    );
+  }
+
+  const project = query.data;
+
+  return (
+    <main className="space-y-5 px-4 py-6 text-start">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-2">
+          <h1 className="text-xl font-bold text-text">{project.title}</h1>
+          {project.status === "archived" ? (
+            <Badge tone="warning">{fa.projects.archived}</Badge>
+          ) : null}
+        </div>
+        {editable ? (
+          <button
+            type="button"
+            onClick={() => {
+              haptic.tap();
+              void navigate(`/p/${project.id}/edit`);
+            }}
+            className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
+          >
+            {fa.common.edit}
+          </button>
+        ) : null}
+      </div>
+
+      {project.description ? (
+        <p className="whitespace-pre-wrap text-sm text-subtitle">{project.description}</p>
+      ) : null}
+
+      <Section title={fa.samples.title}>
+        <EmptyState message={fa.samples.comingSoon} />
+      </Section>
+    </main>
+  );
+}
