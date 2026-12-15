@@ -9,6 +9,8 @@ export const fa = {
     pageLoadFailed: "صفحه باز نشد. اتصال اینترنت را بررسی کنید.",
     edit: "ویرایش",
     loadMore: "بیشتر",
+    yes: "بله",
+    no: "خیر",
   },
   outside: {
     title: "فقط داخل تلگرام",
@@ -95,7 +97,23 @@ export const fa = {
   },
   runs: {
     title: "آزمون‌ها",
-    comingSoon: "فهرست آزمون‌ها به‌زودی.",
+    empty: "هنوز آزمونی ثبت نشده.",
+    notFound: "آزمون پیدا نشد.",
+    details: "مشخصات آزمون",
+    runAt: "زمان انجام",
+    attemptLabel: "شمارهٔ تلاش",
+    attempt: (n: number) => `تلاش ${n.toLocaleString("fa-IR")}`,
+    instrument: "دستگاه",
+    operator: "اپراتور",
+    metadata: "تنظیمات آزمون",
+    sample: (code: string) => `نمونه ${code}`,
+    repeatOf: "تکرارِ آزمون قبلی",
+    status: {
+      pending: "در انتظار",
+      valid: "معتبر",
+      failed: "ناموفق",
+      needs_rerun: "نیاز به تکرار",
+    },
   },
   notFound: {
     title: "صفحه پیدا نشد",

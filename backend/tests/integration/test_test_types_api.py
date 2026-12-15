@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import jsonschema
 import pytest
+from jsonschema import Draft202012Validator
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 
@@ -120,3 +121,24 @@ async def test_db_rejects_unknown_category(session: AsyncSession) -> None:
                 )
             )
             await session.flush()
+
+
+async def test_every_seeded_property_has_title(api: ApiEnv) -> None:
+    response = await api.client.get("/api/v1/test-types", headers=api.a_headers)
+    assert response.status_code == 200
+    items = response.json()
+    assert len(items) == 21
+    for item in items:
+        props = item["metadata_schema"].get("properties", {})
+        for key, prop in props.items():
+            title = prop.get("title")
+            assert isinstance(title, str) and title.strip(), f"{item['code']}.{key} missing title"
+
+
+async def test_titles_keep_schemas_valid(api: ApiEnv) -> None:
+    response = await api.client.get("/api/v1/test-types", headers=api.a_headers)
+    assert response.status_code == 200
+    items = response.json()
+    assert len(items) == 21
+    for item in items:
+        Draft202012Validator.check_schema(item["metadata_schema"])
