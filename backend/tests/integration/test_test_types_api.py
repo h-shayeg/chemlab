@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import jsonschema
 import pytest
+from jsonschema import Draft202012Validator
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 
