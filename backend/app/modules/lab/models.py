@@ -3,6 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     ForeignKey,
@@ -139,4 +140,35 @@ class Sample(IdMixin, CreatedAtMixin, UpdatedAtMixin, SoftDeleteMixin, Base):
         Uuid,
         ForeignKey("users.id", ondelete="RESTRICT"),
         nullable=False,
+    )
+
+
+class TestType(Base):
+    __tablename__ = "test_types"
+    __table_args__ = (
+        CheckConstraint(
+            "category IN ('spectroscopy','microscopy','structural','thermal','electrochemistry')",
+            name="category",
+        ),
+    )
+
+    code: Mapped[str] = mapped_column(Text, primary_key=True)
+    category: Mapped[str] = mapped_column(Text, nullable=False)
+    name_en: Mapped[str] = mapped_column(Text, nullable=False)
+    name_fa: Mapped[str] = mapped_column(Text, nullable=False)
+    metadata_schema: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    schema_version: Mapped[int] = mapped_column(
+        SmallInteger,
+        nullable=False,
+        server_default=text("1"),
+    )
+    sort_order: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        server_default=text("0"),
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default=text("true"),
     )

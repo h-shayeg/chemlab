@@ -14,6 +14,7 @@ from app.core.telegram import close_telegram
 from app.modules.auth.router import router as auth_router
 from app.modules.lab.router import router as projects_router
 from app.modules.lab.sample_router import router as samples_router
+from app.modules.lab.test_type_router import router as test_types_router
 
 
 @asynccontextmanager
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(projects_router, prefix="/api/v1")
     app.include_router(samples_router, prefix="/api/v1")
+    app.include_router(test_types_router, prefix="/api/v1")
     return app
 
 

@@ -164,7 +164,7 @@ async def update_sample(
         raise NotFound("Sample not found")
     updates = patch.model_dump(exclude_unset=True)
     if "conditions" in updates and patch.conditions is not None:
-        updates["conditions"] = patch.conditions.model_dump()
+        updates["conditions"] = patch.conditions.model_dump(exclude_unset=True)
     if "metadata" in updates:
         updates["meta"] = updates.pop("metadata")
     for field, value in updates.items():

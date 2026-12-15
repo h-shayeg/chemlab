@@ -88,7 +88,7 @@ async def test_patch_replaces_conditions_as_a_whole(api: ApiEnv) -> None:
     assert resp.status_code == 200
     conditions = resp.json()["conditions"]
     assert conditions["temperature_c"] == 80.0
-    assert conditions.get("solvent") is None
+    assert "solvent" not in conditions
 
 
 @pytest.mark.asyncio
