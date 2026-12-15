@@ -23,3 +23,8 @@ async def get_active(session: AsyncSession, code: str) -> TestType | None:
     )
     result = await session.execute(stmt)
     return result.scalar_one_or_none()
+
+
+async def get(session: AsyncSession, code: str) -> TestType | None:
+    stmt = select(TestType).where(TestType.code == code)
+    return await session.scalar(stmt)

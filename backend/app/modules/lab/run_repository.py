@@ -48,3 +48,39 @@ async def list_for_sample(
     stmt = stmt.order_by(TestRun.run_at.desc(), TestRun.id.desc()).limit(limit + 1)
     result = await session.scalars(stmt)
     return list(result.all())
+
+
+async def has_live_children(
+    session: AsyncSession,
+    workspace_id: UUID,
+    run_id: UUID,
+) -> bool:
+    stmt = (
+        select(TestRun.id)
+        .where(
+            TestRun.workspace_id == workspace_id,
+            TestRun.parent_run_id == run_id,
+            TestRun.deleted_at.is_(None),
+        )
+        .limit(1)
+    )
+    return (await session.scalar(stmt)) is not None
+
+
+async def list_lineage(
+    session: AsyncSession,
+    workspace_id: UUID,
+    root_id: UUID,
+    limit: int = 500,
+) -> list[TestRun]:
+    stmt = (
+        select(TestRun)
+        .where(
+            TestRun.workspace_id == workspace_id,
+            TestRun.lineage_root_id == root_id,
+            TestRun.deleted_at.is_(None),
+        )
+        .order_by(TestRun.attempt_no.asc(), TestRun.run_at.asc(), TestRun.id.asc())
+        .limit(limit)
+    )
+    return list((await session.scalars(stmt)).all())
