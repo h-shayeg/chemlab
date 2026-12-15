@@ -2,7 +2,15 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AliasChoices, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AliasChoices,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 RunStatus = Literal["pending", "valid", "failed", "needs_rerun"]
 StrippedShortText = Annotated[
@@ -22,6 +30,35 @@ class RunIn(BaseModel):
     operator: StrippedShortText | None = None
     notes: str | None = Field(default=None, max_length=5000)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class RunPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: RunStatus | None = None
+    run_at: AwareDatetime | None = None
+    instrument: StrippedShortText | None = None
+    operator: StrippedShortText | None = None
+    notes: str | None = Field(default=None, max_length=5000)
+    metadata: dict[str, Any] | None = None
+
+    @field_validator("status", "run_at", "metadata")
+    @classmethod
+    def _reject_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
+
+
+class RunRerunIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    run_at: AwareDatetime
+    status: RunStatus = "pending"
+    instrument: StrippedShortText | None = None
+    operator: StrippedShortText | None = None
+    notes: str | None = Field(default=None, max_length=5000)
+    metadata: dict[str, Any] | None = None
 
 
 class RunOut(BaseModel):
