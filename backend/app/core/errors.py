@@ -1,4 +1,4 @@
-from typing import ClassVar
+from typing import Any, ClassVar
 
 
 class DomainError(Exception):
@@ -10,10 +10,10 @@ class DomainError(Exception):
         self,
         message: str | None = None,
         *,
-        extra: dict[str, str] | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         self.message: str = message if message is not None else self.default_message
-        self.extra: dict[str, str] = dict(extra) if extra is not None else {}
+        self.extra: dict[str, Any] = dict(extra) if extra is not None else {}
         super().__init__(self.message)
 
 
@@ -69,3 +69,9 @@ class TooManyRequests(DomainError):
     code: ClassVar[str] = "RATE_LIMITED"
     status_code: ClassVar[int] = 429
     default_message: ClassVar[str] = "Too many requests"
+
+
+class UnprocessableEntity(DomainError):
+    code = "VALIDATION_ERROR"
+    status_code = 422
+    default_message = "Invalid request"
