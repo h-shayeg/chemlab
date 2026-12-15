@@ -17,6 +17,24 @@ services:
     networks: [backend]
     restart: unless-stopped
 
+  postgres-test:
+    image: postgres:16-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: chemlab
+      POSTGRES_PASSWORD: chemlab
+      POSTGRES_DB: chemlab_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [edge]
+
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
