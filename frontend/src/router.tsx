@@ -58,6 +58,12 @@ export function createRoutes(): RouteObject[] {
               (await import("./features/samples/SampleRepeatPage")).SampleRepeatPage,
           },
         },
+        {
+          path: "/r/:runId",
+          lazy: {
+            Component: async () => (await import("./features/runs/RunPage")).RunPage,
+          },
+        },
         { path: "*", element: <NotFoundPage /> },
       ],
     },

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatDate, todayIso } from "./format";
+import { formatDate, formatDateTime, todayIso } from "./format";
 
 describe("format", () => {
   afterEach(() => {
@@ -16,5 +16,13 @@ describe("format", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 15, 0, 30));
     expect(todayIso()).toBe("2026-12-15");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("formats_date_time_in_persian_calendar", () => {
+    const formatted = formatDateTime("2026-12-15T12:00:00Z");
+    expect(formatted).toContain("۱۴۰۵");
+    expect(formatted).toContain("آذر");
   });
 });
