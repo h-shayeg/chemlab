@@ -1,11 +1,28 @@
-from datetime import datetime
-from typing import Annotated, Literal
+from datetime import date, datetime
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 ProjectStatus = Literal["active", "archived"]
 ProjectTitle = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+]
+
+SampleStatus = Literal["planned", "done", "failed"]
+SamplePrefix = Annotated[
+    str,
+    StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9]{0,9}$"),
+]
+MaterialName = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
 ]
@@ -36,6 +53,58 @@ class ProjectOut(BaseModel):
     title: str
     description: str | None
     status: ProjectStatus
+    created_by: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class Reagent(BaseModel):
+    name: str
+    amount: float | None = None
+    unit: str | None = None
+
+
+class SynthesisConditions(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    temperature_c: float | None = None
+    duration_min: float | None = None
+    solvent: str | None = None
+    molar_ratio: str | None = None
+    atmosphere: str | None = None
+    ph: float | None = Field(default=None, ge=0, le=14)
+    reagents: list[Reagent] = Field(default_factory=list)
+
+
+class SampleIn(BaseModel):
+    project_id: UUID
+    code_prefix: SamplePrefix
+    material_name: MaterialName
+    synthesis_date: date
+    conditions: SynthesisConditions = Field(default_factory=SynthesisConditions)
+    notes: str | None = Field(default=None, max_length=5000)
+    status: SampleStatus = "done"
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class SampleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    project_id: UUID
+    code: str
+    code_prefix: str
+    batch_no: int
+    material_name: str
+    synthesis_date: date
+    conditions: dict[str, Any]
+    notes: str | None
+    status: SampleStatus
+    parent_sample_id: UUID | None
+    qr_token: str
+    metadata: dict[str, Any] = Field(
+        validation_alias=AliasChoices("meta", "metadata"),
+    )
     created_by: UUID
     created_at: datetime
     updated_at: datetime
