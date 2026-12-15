@@ -3,6 +3,7 @@ import { api } from "../../api/client";
 import { unwrap } from "../../api/errors";
 
 const PAGE_SIZE = 20;
+const INITIAL_CURSOR: string | undefined = undefined;
 
 export const runKeys = {
   all: (ws: string) => ["runs", ws] as const,
@@ -13,13 +14,16 @@ export const runKeys = {
 export function sampleRunsQuery(ws: string, sampleId: string) {
   return infiniteQueryOptions({
     queryKey: runKeys.list(ws, sampleId),
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: INITIAL_CURSOR,
     queryFn: async ({ pageParam }) =>
       unwrap(
-        await api.GET("/api/v1/w/{ws}/samples/{sample_id}/runs", {
+        await api.GET("/w/{ws}/samples/{sample_id}/runs", {
           params: {
             path: { ws, sample_id: sampleId },
-            query: { limit: PAGE_SIZE, cursor: pageParam },
+            query:
+              pageParam !== undefined
+                ? { limit: PAGE_SIZE, cursor: pageParam }
+                : { limit: PAGE_SIZE },
           },
         }),
       ),
@@ -32,7 +36,7 @@ export function runQuery(ws: string, id: string) {
     queryKey: runKeys.detail(ws, id),
     queryFn: async () =>
       unwrap(
-        await api.GET("/api/v1/w/{ws}/runs/{run_id}", {
+        await api.GET("/w/{ws}/runs/{run_id}", {
           params: { path: { ws, run_id: id } },
         }),
       ),

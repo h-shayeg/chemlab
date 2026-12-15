@@ -35,7 +35,13 @@ export function RunList({ ws, sampleId }: RunListProps) {
   if (runsQuery.isError) {
     return (
       <Section title={fa.runs.title}>
-        <ErrorScreen message={fa.common.actionFailed} onRetry={() => void runsQuery.refetch()} />
+        <ErrorScreen
+          message={fa.common.actionFailed}
+          actionText={fa.common.retry}
+          onAction={() => {
+            void runsQuery.refetch();
+          }}
+        />
       </Section>
     );
   }

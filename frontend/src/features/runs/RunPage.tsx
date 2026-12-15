@@ -10,7 +10,7 @@ import { fa } from "../../i18n/fa";
 import { formatDateTime } from "../../lib/format";
 import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
-import { useSession } from "../auth/SessionProvider";
+import { useSession } from "../auth/hooks";
 import { sampleQuery } from "../samples/api";
 import { useTestTypeMap } from "../testTypes/api";
 import { runQuery } from "./api";
@@ -23,10 +23,18 @@ function isNotFound(error: unknown): boolean {
 
 export function RunPage() {
   useBackButton();
-  const navigate = useNavigate();
+  const { workspace } = useSession();
   const { runId = "" } = useParams();
-  const { ws } = useSession();
 
+  if (!workspace) {
+    return null;
+  }
+
+  return <RunDetail ws={workspace.id} runId={runId} />;
+}
+
+function RunDetail({ ws, runId }: { ws: string; runId: string }) {
+  const navigate = useNavigate();
   const runQ = useQuery(runQuery(ws, runId));
   const { data: testTypes } = useTestTypeMap();
   const sampleId = runQ.data?.sample_id ?? "";
@@ -43,7 +51,15 @@ export function RunPage() {
     if (isNotFound(runQ.error)) {
       return <EmptyState message={fa.runs.notFound} />;
     }
-    return <ErrorScreen message={fa.common.actionFailed} onRetry={() => void runQ.refetch()} />;
+    return (
+      <ErrorScreen
+        message={fa.common.actionFailed}
+        actionText={fa.common.retry}
+        onAction={() => {
+          void runQ.refetch();
+        }}
+      />
+    );
   }
 
   const run = runQ.data;

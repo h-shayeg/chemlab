@@ -10,7 +10,7 @@ export const testTypeKeys = {
 export function testTypesQuery() {
   return queryOptions({
     queryKey: testTypeKeys.all,
-    queryFn: async () => unwrap(await api.GET("/api/v1/test-types")),
+    queryFn: async (): Promise<TestTypeOut[]> => unwrap(await api.GET("/test-types")),
     staleTime: Number.POSITIVE_INFINITY,
   });
 }
