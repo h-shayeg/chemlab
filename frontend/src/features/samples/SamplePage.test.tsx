@@ -261,4 +261,28 @@ describe("sample_page", () => {
 
     expect(screen.queryByRole("button", { name: fa.common.edit })).toBeNull();
   });
+
+  it("repeat_button_opens_repeat_form", async () => {
+    stubFetch({
+      [sampleUrl("s1")]: { status: 200, body: makeSample() },
+    });
+
+    const { router } = renderRoute("/s/s1", { role: "member" });
+    fireEvent.click(await screen.findByRole("button", { name: fa.samples.repeat.button }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/s/s1/repeat");
+    });
+  });
+
+  it("repeat_button_hidden_for_viewer", async () => {
+    stubFetch({
+      [sampleUrl("s1")]: { status: 200, body: makeSample() },
+    });
+
+    renderRoute("/s/s1", { role: "viewer" });
+    await screen.findByText("ZNO-261215-B1");
+
+    expect(screen.queryByRole("button", { name: fa.samples.repeat.button })).toBeNull();
+  });
 });

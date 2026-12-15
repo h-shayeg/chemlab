@@ -11,6 +11,7 @@ import type {
   SampleIn,
   SampleOut,
   SamplePatch,
+  SampleRepeatIn,
   SampleStatus,
 } from "../../api/types";
 
@@ -61,6 +62,27 @@ export function useCreateSample(ws: string) {
     mutationFn: async (body: SampleIn): Promise<SampleOut> => {
       const res = await api.POST("/w/{ws}/samples", {
         params: { path: { ws } },
+        body,
+      });
+      return unwrap(res);
+    },
+    onSuccess: (created) => {
+      queryClient.setQueryData(sampleKeys.detail(ws, created.id), created);
+      void queryClient.invalidateQueries({
+        queryKey: sampleKeys.all(ws),
+        predicate: (query) => query.queryKey[2] !== "detail" || query.queryKey[3] !== created.id,
+      });
+    },
+  });
+}
+
+export function useRepeatSample(ws: string, parentId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: SampleRepeatIn): Promise<SampleOut> => {
+      const res = await api.POST("/w/{ws}/samples/{sample_id}/repeat", {
+        params: { path: { ws, sample_id: parentId } },
         body,
       });
       return unwrap(res);

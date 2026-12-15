@@ -93,3 +93,4 @@ components, hooks in features/<x>/hooks.ts. Commit message: "Txx: <summary>".
 - After any backend API change run `make gen-api` and commit openapi.json and schema.d.ts.
 - Forms: react-hook-form + zod. Show server 422 errors with applyServerErrors(error, setError) from src/lib/forms.ts; pass react-hook-form's own setError (type UseFormSetError<T>), never a custom setter type.
 - When you remove or rename an i18n key, prop or export, grep frontend/src (tests too) and update every use before make check.
+- Biome a11y: group controls with <fieldset><legend>; toggles are <button aria-pressed>; never role="radio", "radiogroup" or "group" (useSemanticElements fails).
