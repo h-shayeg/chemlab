@@ -134,3 +134,24 @@ class SampleRepeatIn(BaseModel):
     material_name: MaterialName | None = None
     notes: str | None = Field(default=None, max_length=5000)
     status: SampleStatus = "done"
+
+
+TestCategory = Literal[
+    "spectroscopy",
+    "microscopy",
+    "structural",
+    "thermal",
+    "electrochemistry",
+]
+
+
+class TestTypeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    code: str
+    category: TestCategory
+    name_en: str
+    name_fa: str
+    metadata_schema: dict[str, Any]
+    schema_version: int
+    sort_order: int
