@@ -1,12 +1,12 @@
 .RECIPEPREFIX := >
 .DEFAULT_GOAL := help
-.PHONY: help lint fmt test testdb fe-install fe-check fe-dev check up down logs ps smoke migrate dbcheck
+.PHONY: help lint fmt test testdb fe-install fe-check fe-dev gen-api api-check dev-init-data check up down logs ps smoke migrate dbcheck
 
 DC := docker compose -f compose.yml -f compose.dev.yml
 TEST_DB_URL := postgresql+asyncpg://chemlab:chemlab@127.0.0.1:55432/chemlab_test
 
 help:
-> @echo "Targets: lint fmt test testdb fe-install fe-check fe-dev check up down logs ps smoke migrate dbcheck"
+> @echo "Targets: lint fmt test testdb fe-install fe-check fe-dev gen-api api-check dev-init-data check up down logs ps smoke migrate dbcheck"
 
 lint:
 > cd backend && uv run ruff check .
@@ -36,8 +36,18 @@ fe-check: fe-install
 fe-dev:
 > cd frontend && pnpm dev
 
+gen-api:
+> cd backend && PYTHONPATH=. uv run python scripts/export_openapi.py ../frontend/openapi.json
+> cd frontend && pnpm gen:api
+
+api-check: gen-api
+> @git diff --exit-code -- frontend/openapi.json frontend/src/api/schema.d.ts || { echo "API types are stale: run make gen-api and commit"; exit 1; }
+
+dev-init-data:
+> @set -e; set -a; . ./.env; set +a; DATA=$$(cd backend && uv run python scripts/make_init_data.py --first-name Hadi); printf "VITE_DEV_INIT_DATA='%s'\n" "$$DATA" > frontend/.env.development.local
+
 check:
-> @if $(MAKE) --no-print-directory lint && $(MAKE) --no-print-directory test && $(MAKE) --no-print-directory fe-check; then echo "CHECK: PASS"; else echo "CHECK: FAIL"; exit 1; fi
+> @if $(MAKE) --no-print-directory lint && $(MAKE) --no-print-directory test && $(MAKE) --no-print-directory api-check && $(MAKE) --no-print-directory fe-check; then echo "CHECK: PASS"; else echo "CHECK: FAIL"; exit 1; fi
 
 up:
 > $(DC) up -d --build --wait

@@ -1,6 +1,6 @@
 {
   "files": {
-    "includes": ["**", "!**/dist", "!**/node_modules"]
+    "includes": ["**", "!**/dist", "!**/node_modules", "!openapi.json", "!src/api/schema.d.ts"]
   },
   "formatter": {
     "enabled": true,

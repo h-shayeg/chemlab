@@ -8,6 +8,7 @@ export interface FakeWebApp {
   disableVerticalSwipes: ReturnType<typeof vi.fn>;
   isVersionAtLeast: ReturnType<typeof vi.fn<(version: string) => boolean>>;
   onEvent: ReturnType<typeof vi.fn>;
+  openTelegramLink: ReturnType<typeof vi.fn<(url: string) => void>>;
   MainButton: {
     setText: ReturnType<typeof vi.fn>;
     show: ReturnType<typeof vi.fn>;
@@ -40,6 +41,7 @@ export function createFakeWebApp(): FakeWebApp {
     disableVerticalSwipes: vi.fn(),
     isVersionAtLeast: vi.fn<(version: string) => boolean>(() => true),
     onEvent: vi.fn(),
+    openTelegramLink: vi.fn<(url: string) => void>(),
     MainButton: {
       setText: vi.fn(),
       show: vi.fn(),

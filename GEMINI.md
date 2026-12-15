@@ -90,3 +90,4 @@ components, hooks in features/<x>/hooks.ts. Commit message: "Txx: <summary>".
 - RTL: logical utilities only (ms/me/ps/pe/start/end/text-start/text-end). Colours only
   from the Telegram theme names in `src/index.css`. Strings only from `src/i18n/fa.ts`.
 - React Router 8: imports from `react-router`, `RouterProvider` from `react-router/dom`.
+- After any backend API change run `make gen-api` and commit openapi.json and schema.d.ts.
