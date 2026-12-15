@@ -1,11 +1,12 @@
 .RECIPEPREFIX := >
 .DEFAULT_GOAL := help
-.PHONY: help lint fmt test check up down logs ps smoke migrate dbcheck
+.PHONY: help lint fmt test testdb check up down logs ps smoke migrate dbcheck
 
 DC := docker compose -f compose.yml -f compose.dev.yml
+TEST_DB_URL := postgresql+asyncpg://chemlab:chemlab@127.0.0.1:55432/chemlab_test
 
 help:
-> @echo "Targets: lint fmt test check up down logs ps smoke migrate dbcheck"
+> @echo "Targets: lint fmt test testdb check up down logs ps smoke migrate dbcheck"
 
 lint:
 > cd backend && uv run ruff check .
@@ -17,8 +18,13 @@ fmt:
 > cd backend && uv run ruff check --fix .
 > cd backend && uv run ruff format .
 
-test:
-> cd backend && uv run pytest -q
+testdb:
+> $(DC) --profile test up -d --wait postgres-test
+> cd backend && DATABASE_URL=$(TEST_DB_URL) uv run alembic downgrade base
+> cd backend && DATABASE_URL=$(TEST_DB_URL) uv run alembic upgrade head
+
+test: testdb
+> cd backend && TEST_DATABASE_URL=$(TEST_DB_URL) uv run pytest -q
 
 check:
 > @if $(MAKE) --no-print-directory lint && $(MAKE) --no-print-directory test; then echo "CHECK: PASS"; else echo "CHECK: FAIL"; exit 1; fi

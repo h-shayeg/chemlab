@@ -1,0 +1,37 @@
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict
+
+from app.core.context import Role
+
+
+class TelegramUserIn(BaseModel):
+    telegram_id: int
+    username: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    language_code: str | None = None
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    telegram_id: int
+    username: str | None
+    first_name: str | None
+    is_platform_admin: bool
+
+
+class WorkspaceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    kind: str
+    role: Role
+
+
+class SignInOut(BaseModel):
+    user: UserOut
+    workspaces: list[WorkspaceOut]
