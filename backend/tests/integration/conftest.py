@@ -118,3 +118,16 @@ async def api(
             b_headers={"Authorization": f"Bearer {token_b}"},
             _session=session,
         )
+
+
+from collections.abc import Iterator as _SettingsGuardIterator  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _settings_not_replaced() -> _SettingsGuardIterator[None]:
+    before = get_settings()
+    yield
+    assert get_settings() is before, (
+        "a test replaced the cached Settings; "
+        "use monkeypatch.setattr(get_settings(), ...) instead of cache_clear()"
+    )

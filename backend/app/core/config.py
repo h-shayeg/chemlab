@@ -5,6 +5,8 @@ from typing import Literal, Self
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_DEV_JWT_SECRET = secrets.token_urlsafe(32)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_ignore_empty=True, extra="ignore")
@@ -49,7 +51,7 @@ class Settings(BaseSettings):
                 msg = "telegram_webhook_secret is required in prod"
                 raise ValueError(msg)
         elif not self.jwt_secret:
-            self.jwt_secret = secrets.token_urlsafe(32)
+            self.jwt_secret = _DEV_JWT_SECRET
         return self
 
 

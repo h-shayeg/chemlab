@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from uuid import uuid4
 
 import pytest
@@ -25,12 +24,10 @@ def _build_app() -> FastAPI:
 
 
 @pytest.fixture
-def gate_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[FakeRedis, FakeTelegram]]:
-    monkeypatch.setenv("APP_ENV", "test")
-    monkeypatch.setenv("JWT_SECRET", "test-secret-key-for-unit-tests-1234567890")
-    monkeypatch.setenv("REQUIRED_CHANNEL_ID", "-100123456")
-    monkeypatch.setenv("CHANNEL_URL", "https://t.me/test")
-    get_settings.cache_clear()
+def gate_env(monkeypatch: pytest.MonkeyPatch) -> tuple[FakeRedis, FakeTelegram]:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "required_channel_id", "-100123456")
+    monkeypatch.setattr(settings, "channel_url", "https://t.me/test")
 
     fake_redis = FakeRedis()
     fake_telegram = FakeTelegram()
@@ -41,15 +38,12 @@ def gate_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[FakeRedis, FakeT
     monkeypatch.setattr("app.core.ratelimit.hit", _noop_hit)
     monkeypatch.setattr("app.core.gate.get_redis", lambda: fake_redis)
     monkeypatch.setattr("app.core.gate.get_telegram", lambda: fake_telegram)
-    try:
-        yield fake_redis, fake_telegram
-    finally:
-        get_settings.cache_clear()
+    return fake_redis, fake_telegram
 
 
 @pytest.mark.asyncio
 async def test_gate_blocks_non_member(gate_env: tuple[FakeRedis, FakeTelegram]) -> None:
-    del gate_env
+    _ = gate_env
     app = _build_app()
     token, _ = create_access_token(user_id=uuid4(), telegram_id=42)
 
@@ -117,7 +111,7 @@ async def test_me_gate_refresh_passes_flag(
     gate_env: tuple[FakeRedis, FakeTelegram],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    del gate_env
+    _ = gate_env
     seen: list[tuple[int, bool]] = []
 
     async def _spy_is_member(telegram_id: int, refresh: bool = False) -> bool:
