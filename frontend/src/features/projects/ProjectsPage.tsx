@@ -122,13 +122,21 @@ function ProjectsList({ ws, workspaceName, displayName, role }: ProjectsListProp
                   title={project.title}
                   subtitle={isTemp ? fa.common.saving : project.description}
                   disabled={isTemp}
-                  onClick={() => {
-                    haptic.tap();
-                    void navigate(`/p/${project.id}`);
-                  }}
-                  onPrefetch={() => {
-                    void queryClient.prefetchQuery(projectQuery(ws, project.id));
-                  }}
+                  onClick={
+                    isTemp
+                      ? undefined
+                      : () => {
+                          haptic.tap();
+                          void navigate(`/p/${project.id}`);
+                        }
+                  }
+                  onPrefetch={
+                    isTemp
+                      ? undefined
+                      : () => {
+                          void queryClient.prefetchQuery(projectQuery(ws, project.id));
+                        }
+                  }
                 />
               );
             })}

@@ -91,3 +91,4 @@ components, hooks in features/<x>/hooks.ts. Commit message: "Txx: <summary>".
   from the Telegram theme names in `src/index.css`. Strings only from `src/i18n/fa.ts`.
 - React Router 8: imports from `react-router`, `RouterProvider` from `react-router/dom`.
 - After any backend API change run `make gen-api` and commit openapi.json and schema.d.ts.
+- Forms: react-hook-form + zod. Show server 422 errors with applyServerErrors(error, setError) from src/lib/forms.ts; pass react-hook-form's own setError (type UseFormSetError<T>), never a custom setter type.

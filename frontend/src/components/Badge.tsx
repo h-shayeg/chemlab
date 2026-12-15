@@ -1,10 +1,13 @@
+type BadgeTone = "neutral" | "accent" | "warning";
+
 interface BadgeProps {
   children: string;
-  tone?: "neutral" | "warning" | undefined;
+  tone?: BadgeTone | undefined;
 }
 
-const TONE_CLASSES: Record<"neutral" | "warning", string> = {
+const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral: "bg-secondary-bg text-subtitle",
+  accent: "bg-accent/15 text-accent",
   warning: "bg-destructive/15 text-destructive",
 };
 

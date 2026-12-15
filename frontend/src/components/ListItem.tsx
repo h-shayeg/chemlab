@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 interface ListItemProps {
-  title: string;
+  title: ReactNode;
   subtitle?: string | null | undefined;
   trailing?: ReactNode;
   onClick?: (() => void) | undefined;
