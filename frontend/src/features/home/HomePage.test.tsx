@@ -9,7 +9,10 @@ import { HomePage } from "./HomePage";
 
 vi.mock("../../telegram/sdk", () => ({
   getInitData: () => "init-data-x",
-  useMainButton: vi.fn(),
+}));
+
+vi.mock("../../telegram/useMainButton", () => ({
+  useMainButton: vi.fn<() => void>(),
 }));
 
 describe("home", () => {

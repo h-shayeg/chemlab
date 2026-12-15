@@ -14,6 +14,9 @@ const mainButton = vi.hoisted(() => ({
 
 vi.mock("../../telegram/sdk", () => ({
   getInitData: () => "init-data-x",
+}));
+
+vi.mock("../../telegram/useMainButton", () => ({
   useMainButton: (text: string, onClick: () => void) => {
     mainButton.text = text;
     mainButton.onClick = onClick;

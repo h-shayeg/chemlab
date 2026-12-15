@@ -2,7 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { GateOut } from "../../api/types";
 import { fa } from "../../i18n/fa";
-import { haptic, useMainButton, WebApp } from "../../telegram/sdk";
+import { haptic } from "../../telegram/haptics";
+import { WebApp } from "../../telegram/sdk";
+import { useMainButton } from "../../telegram/useMainButton";
 import { getGate } from "./api";
 
 interface GatePageProps {

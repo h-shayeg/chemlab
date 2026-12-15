@@ -12,9 +12,9 @@ let fakeWebApp: FakeWebApp;
 let mainButtonHandler: (() => void) | null = null;
 
 const hapticMock = vi.hoisted(() => ({
-  tap: vi.fn(),
-  success: vi.fn(),
-  error: vi.fn(),
+  tap: vi.fn<() => void>(),
+  success: vi.fn<() => void>(),
+  error: vi.fn<() => void>(),
 }));
 
 vi.mock("../../telegram/sdk", () => ({
@@ -22,7 +22,13 @@ vi.mock("../../telegram/sdk", () => ({
   WebApp: {
     openTelegramLink: (url: string) => fakeWebApp.openTelegramLink(url),
   },
+}));
+
+vi.mock("../../telegram/haptics", () => ({
   haptic: hapticMock,
+}));
+
+vi.mock("../../telegram/useMainButton", () => ({
   useMainButton: (_text: string, onClick: () => void) => {
     mainButtonHandler = onClick;
   },

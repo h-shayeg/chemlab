@@ -1,4 +1,4 @@
-import { useMainButton } from "../telegram/sdk";
+import { useMainButton } from "../telegram/useMainButton";
 
 interface ErrorScreenProps {
   message: string;
