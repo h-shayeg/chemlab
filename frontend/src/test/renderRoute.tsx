@@ -1,20 +1,21 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
+import { expect } from "vitest";
 import { createQueryClient } from "../api/queryClient";
 import { setToken } from "../api/token";
 import type { Role } from "../api/types";
 import { type Session, SessionContext } from "../features/auth/SessionProvider";
-import { routes } from "../router";
+import { createRoutes } from "../router";
 
 export const TEST_WORKSPACE_ID = "01950000-0000-7000-8000-000000000002";
 
-export function renderRoute(path: string, options: { role?: Role } = {}) {
+export async function renderRoute(path: string, options: { role?: Role } = {}) {
   const { role = "owner" } = options;
   setToken("tok-test", 3600);
   const queryClient = createQueryClient();
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const router = createMemoryRouter(createRoutes(), { initialEntries: [path] });
   const workspace = {
     id: TEST_WORKSPACE_ID,
     name: "آزمایشگاه شیمی",
@@ -40,6 +41,21 @@ export function renderRoute(path: string, options: { role?: Role } = {}) {
       </SessionContext.Provider>
     </QueryClientProvider>,
   );
+
+  await waitFor(() => {
+    expect(router.state.initialized).toBe(true);
+  });
+
+  await act(async () => {});
+
+  const errors = router.state.errors;
+  if (errors) {
+    const values: unknown[] = Object.values(errors);
+    if (values.length > 0) {
+      const first = values[0];
+      throw first instanceof Error ? first : new Error(JSON.stringify(first));
+    }
+  }
 
   return { ...result, router, queryClient };
 }

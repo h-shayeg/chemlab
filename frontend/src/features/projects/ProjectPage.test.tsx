@@ -59,7 +59,7 @@ describe("project_page", () => {
       },
     });
 
-    renderRoute("/p/p-arch");
+    await renderRoute("/p/p-arch");
 
     expect(await screen.findByText(fa.projects.archived)).toBeTruthy();
     expect(screen.getByText("پروژه بایگانی")).toBeTruthy();
@@ -69,7 +69,7 @@ describe("project_page", () => {
   it("not_found_message_on_404", async () => {
     stubFetch({});
 
-    renderRoute("/p/missing");
+    await renderRoute("/p/missing");
 
     expect(await screen.findByText(fa.projects.notFound)).toBeTruthy();
   });
@@ -94,7 +94,7 @@ describe("project_page", () => {
       },
     });
 
-    const { router } = renderRoute("/p/p-act");
+    const { router } = await renderRoute("/p/p-act");
     expect(await screen.findByText("پروژه فعال")).toBeTruthy();
 
     const calls = vi.mocked(useMainButton).mock.calls;
@@ -130,7 +130,7 @@ describe("project_page", () => {
       },
     });
 
-    renderRoute("/p/p-arch");
+    await renderRoute("/p/p-arch");
     expect(await screen.findByText(fa.projects.archived)).toBeTruthy();
 
     expect(useMainButton).not.toHaveBeenCalled();

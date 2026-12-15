@@ -96,7 +96,7 @@ describe("sample_list", () => {
       },
     });
 
-    renderRoute("/p/p1");
+    await renderRoute("/p/p1");
 
     const codeEl = await screen.findByText("ZNO-261215-B1");
     const row = codeEl.closest("button");
@@ -116,7 +116,7 @@ describe("sample_list", () => {
       },
     });
 
-    renderRoute("/p/p1");
+    await renderRoute("/p/p1");
 
     expect(await screen.findByText(fa.samples.empty)).toBeTruthy();
   });
@@ -130,7 +130,7 @@ describe("sample_list", () => {
       },
     });
 
-    renderRoute("/p/p1");
+    await renderRoute("/p/p1");
     await screen.findByText("ZNO-261215-B1");
 
     const sampleCall = stub.calls.find((call) =>
@@ -160,7 +160,7 @@ describe("sample_list", () => {
       },
     });
 
-    renderRoute("/p/p1");
+    await renderRoute("/p/p1");
     await screen.findByText("ZNO-261215-B1");
 
     fireEvent.click(screen.getByRole("button", { name: fa.samples.status.failed }));
@@ -198,7 +198,7 @@ describe("sample_list", () => {
       },
     });
 
-    renderRoute("/p/p1");
+    await renderRoute("/p/p1");
     await screen.findByText("ZNO-261215-B1");
 
     fireEvent.click(screen.getByRole("button", { name: fa.common.loadMore }));
@@ -227,7 +227,7 @@ describe("sample_list", () => {
       },
     });
 
-    const { router } = renderRoute("/p/p1");
+    const { router } = await renderRoute("/p/p1");
     fireEvent.click(await screen.findByText("ZNO-261215-B9"));
 
     await waitFor(() => {

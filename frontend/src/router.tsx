@@ -4,60 +4,66 @@ import { ScreenSkeleton } from "./components/ScreenSkeleton";
 import { NotFoundPage } from "./features/not-found/NotFoundPage";
 import { ProjectsPage } from "./features/projects/ProjectsPage";
 
-export const routes: RouteObject[] = [
-  {
-    HydrateFallback: ScreenSkeleton,
-    ErrorBoundary: RouteError,
-    children: [
-      { path: "/", element: <ProjectsPage /> },
-      {
-        path: "/new/project",
-        lazy: {
-          Component: async () =>
-            (await import("./features/projects/ProjectFormPage")).ProjectFormPage,
+export function createRoutes(): RouteObject[] {
+  return [
+    {
+      HydrateFallback: ScreenSkeleton,
+      ErrorBoundary: RouteError,
+      children: [
+        { path: "/", element: <ProjectsPage /> },
+        {
+          path: "/new/project",
+          lazy: {
+            Component: async () =>
+              (await import("./features/projects/ProjectFormPage")).ProjectFormPage,
+          },
         },
-      },
-      {
-        path: "/p/:projectId",
-        lazy: {
-          Component: async () => (await import("./features/projects/ProjectPage")).ProjectPage,
+        {
+          path: "/p/:projectId",
+          lazy: {
+            Component: async () => (await import("./features/projects/ProjectPage")).ProjectPage,
+          },
         },
-      },
-      {
-        path: "/p/:projectId/edit",
-        lazy: {
-          Component: async () =>
-            (await import("./features/projects/ProjectFormPage")).ProjectFormPage,
+        {
+          path: "/p/:projectId/edit",
+          lazy: {
+            Component: async () =>
+              (await import("./features/projects/ProjectFormPage")).ProjectFormPage,
+          },
         },
-      },
-      {
-        path: "/p/:projectId/new-sample",
-        lazy: {
-          Component: async () => (await import("./features/samples/SampleFormPage")).SampleFormPage,
+        {
+          path: "/p/:projectId/new-sample",
+          lazy: {
+            Component: async () =>
+              (await import("./features/samples/SampleFormPage")).SampleFormPage,
+          },
         },
-      },
-      {
-        path: "/s/:sampleId",
-        lazy: {
-          Component: async () => (await import("./features/samples/SamplePage")).SamplePage,
+        {
+          path: "/s/:sampleId",
+          lazy: {
+            Component: async () => (await import("./features/samples/SamplePage")).SamplePage,
+          },
         },
-      },
-      {
-        path: "/s/:sampleId/edit",
-        lazy: {
-          Component: async () => (await import("./features/samples/SampleFormPage")).SampleFormPage,
+        {
+          path: "/s/:sampleId/edit",
+          lazy: {
+            Component: async () =>
+              (await import("./features/samples/SampleFormPage")).SampleFormPage,
+          },
         },
-      },
-      {
-        path: "/s/:sampleId/repeat",
-        lazy: {
-          Component: async () =>
-            (await import("./features/samples/SampleRepeatPage")).SampleRepeatPage,
+        {
+          path: "/s/:sampleId/repeat",
+          lazy: {
+            Component: async () =>
+              (await import("./features/samples/SampleRepeatPage")).SampleRepeatPage,
+          },
         },
-      },
-      { path: "*", element: <NotFoundPage /> },
-    ],
-  },
-];
+        { path: "*", element: <NotFoundPage /> },
+      ],
+    },
+  ];
+}
+
+export const routes = createRoutes();
 
 export const router = createBrowserRouter(routes);

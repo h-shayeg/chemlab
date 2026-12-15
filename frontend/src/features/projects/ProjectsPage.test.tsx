@@ -83,7 +83,7 @@ describe("projects_list", () => {
       },
     });
 
-    renderRoute("/");
+    await renderRoute("/");
 
     expect(await screen.findByText("کاتالیست مس")).toBeTruthy();
     expect(screen.getByText("الکترولیت جامد")).toBeTruthy();
@@ -98,7 +98,7 @@ describe("projects_list", () => {
       },
     });
 
-    renderRoute("/");
+    await renderRoute("/");
 
     expect(await screen.findByText(fa.home.empty)).toBeTruthy();
   });
@@ -123,7 +123,7 @@ describe("projects_list", () => {
       },
     });
 
-    renderRoute("/");
+    await renderRoute("/");
     expect(await screen.findByText("کاتالیست مس")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: fa.projects.archivedTab }));
@@ -157,7 +157,7 @@ describe("projects_list", () => {
       },
     });
 
-    renderRoute("/");
+    await renderRoute("/");
     expect(await screen.findByText("پروژه اول")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: fa.common.loadMore }));
@@ -180,7 +180,7 @@ describe("projects_list", () => {
       },
     });
 
-    const { router } = renderRoute("/");
+    const { router } = await renderRoute("/");
     fireEvent.click(await screen.findByText("پروژه باز"));
 
     await waitFor(() => {
@@ -198,7 +198,7 @@ describe("projects_list", () => {
       },
     });
 
-    const { router } = renderRoute("/");
+    const { router } = await renderRoute("/");
     const row = await screen.findByText("پروژه موقت");
     fireEvent.pointerDown(row);
     fireEvent.click(row);
@@ -215,7 +215,7 @@ describe("projects_list", () => {
       },
     });
 
-    const { router } = renderRoute("/", { role: "member" });
+    const { router } = await renderRoute("/", { role: "member" });
     await screen.findByText(fa.home.empty);
 
     const latest = mainButtonCalls[mainButtonCalls.length - 1];
@@ -237,7 +237,7 @@ describe("projects_list", () => {
       },
     });
 
-    renderRoute("/", { role: "viewer" });
+    await renderRoute("/", { role: "viewer" });
     await screen.findByText(fa.home.empty);
 
     expect(mainButtonCalls).toHaveLength(0);

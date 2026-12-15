@@ -94,7 +94,7 @@ describe("sample_repeat_page", () => {
       [repeatUrl("s1")]: { status: 201, body: created },
     });
 
-    const { router } = renderRoute("/s/s1/repeat");
+    const { router } = await renderRoute("/s/s1/repeat");
     await screen.findByLabelText(fa.samples.synthesisDate);
 
     await clickMainButton();
@@ -113,7 +113,7 @@ describe("sample_repeat_page", () => {
       [sampleUrl("s1")]: { status: 200, body: makeSample() },
     });
 
-    renderRoute("/s/s1/repeat");
+    await renderRoute("/s/s1/repeat");
 
     expect(await screen.findByLabelText(fa.samples.synthesisDate)).toHaveValue("2026-12-15");
   });
@@ -123,7 +123,7 @@ describe("sample_repeat_page", () => {
       [sampleUrl("s1")]: { status: 200, body: makeSample({ material_name: "اکسید روی" }) },
     });
 
-    renderRoute("/s/s1/repeat");
+    await renderRoute("/s/s1/repeat");
 
     expect(await screen.findByLabelText(fa.samples.material)).toHaveValue("اکسید روی");
   });
@@ -137,7 +137,7 @@ describe("sample_repeat_page", () => {
       },
     });
 
-    renderRoute("/s/s1/repeat");
+    await renderRoute("/s/s1/repeat");
     await screen.findByLabelText(fa.samples.material);
 
     await clickMainButton();
@@ -164,7 +164,7 @@ describe("sample_repeat_page", () => {
       },
     });
 
-    renderRoute("/s/s1/repeat");
+    await renderRoute("/s/s1/repeat");
     const materialInput = await screen.findByLabelText(fa.samples.material);
     fireEvent.change(materialInput, { target: { value: "  اکسید مس  " } });
 
@@ -186,7 +186,7 @@ describe("sample_repeat_page", () => {
       },
     });
 
-    renderRoute("/s/s1/repeat");
+    await renderRoute("/s/s1/repeat");
     await screen.findByLabelText(fa.samples.material);
 
     await clickMainButton();
@@ -210,7 +210,7 @@ describe("sample_repeat_page", () => {
       [repeatUrl("s1")]: { status: 201, body: created },
     });
 
-    renderRoute("/s/s1/repeat");
+    await renderRoute("/s/s1/repeat");
     await screen.findByLabelText(fa.samples.material);
 
     await clickMainButton();

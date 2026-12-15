@@ -73,7 +73,7 @@ describe("sample_page", () => {
       },
     });
 
-    renderRoute("/s/s1");
+    await renderRoute("/s/s1");
 
     expect(await screen.findByText("ZNO-261215-B1")).toBeTruthy();
     expect(screen.getByText("اکسید روی")).toBeTruthy();
@@ -88,7 +88,7 @@ describe("sample_page", () => {
       },
     });
 
-    renderRoute("/s/s1");
+    await renderRoute("/s/s1");
 
     const dateEl = await screen.findByText(/۱۴۰۵/);
     expect(dateEl.textContent).toContain("آذر");
@@ -105,7 +105,7 @@ describe("sample_page", () => {
       },
     });
 
-    renderRoute("/s/s1");
+    await renderRoute("/s/s1");
 
     expect(await screen.findByText(fa.samples.cond.temperature_c)).toBeTruthy();
     expect(screen.getByText("80")).toBeTruthy();
@@ -128,7 +128,7 @@ describe("sample_page", () => {
       },
     });
 
-    renderRoute("/s/s1");
+    await renderRoute("/s/s1");
 
     expect(await screen.findByText(fa.samples.cond.reagents)).toBeTruthy();
     expect(screen.getByText("Zn(NO3)2 2.5 g")).toBeTruthy();
@@ -146,7 +146,7 @@ describe("sample_page", () => {
       },
     });
 
-    renderRoute("/s/s1");
+    await renderRoute("/s/s1");
     await screen.findByText("ZNO-261215-B1");
 
     expect(screen.queryByText(fa.samples.conditions)).toBeNull();
@@ -165,7 +165,7 @@ describe("sample_page", () => {
       [sampleUrl(parent.id)]: { status: 200, body: parent },
     });
 
-    const { router } = renderRoute(`/s/${child.id}`);
+    const { router } = await renderRoute(`/s/${child.id}`);
     const parentLink = await screen.findByText(fa.samples.repeatOf(parent.code));
     fireEvent.click(parentLink);
 
@@ -182,7 +182,7 @@ describe("sample_page", () => {
       },
     });
 
-    renderRoute("/s/missing");
+    await renderRoute("/s/missing");
 
     expect(await screen.findByText(fa.samples.notFound)).toBeTruthy();
   });
@@ -192,7 +192,7 @@ describe("sample_page", () => {
       [sampleUrl("s1")]: { status: 200, body: makeSample() },
     });
 
-    renderRoute("/s/s1", { role: "member" });
+    await renderRoute("/s/s1", { role: "member" });
     await screen.findByText("ZNO-261215-B1");
 
     expect(screen.queryByRole("button", { name: fa.samples.delete })).toBeNull();
@@ -206,7 +206,7 @@ describe("sample_page", () => {
       [deleteSampleUrl("s1")]: { status: 204 },
     });
 
-    const { router } = renderRoute("/s/s1", { role: "admin" });
+    const { router } = await renderRoute("/s/s1", { role: "admin" });
     fireEvent.click(await screen.findByRole("button", { name: fa.samples.delete }));
 
     await waitFor(() => {
@@ -226,7 +226,7 @@ describe("sample_page", () => {
       [deleteSampleUrl("s1")]: { status: 204 },
     });
 
-    renderRoute("/s/s1", { role: "owner" });
+    await renderRoute("/s/s1", { role: "owner" });
     fireEvent.click(await screen.findByRole("button", { name: fa.samples.delete }));
 
     await waitFor(() => {
@@ -243,7 +243,7 @@ describe("sample_page", () => {
       [sampleUrl("s1")]: { status: 200, body: makeSample() },
     });
 
-    const { router } = renderRoute("/s/s1", { role: "member" });
+    const { router } = await renderRoute("/s/s1", { role: "member" });
     fireEvent.click(await screen.findByRole("button", { name: fa.common.edit }));
 
     await waitFor(() => {
@@ -256,7 +256,7 @@ describe("sample_page", () => {
       [sampleUrl("s1")]: { status: 200, body: makeSample() },
     });
 
-    renderRoute("/s/s1", { role: "viewer" });
+    await renderRoute("/s/s1", { role: "viewer" });
     await screen.findByText("ZNO-261215-B1");
 
     expect(screen.queryByRole("button", { name: fa.common.edit })).toBeNull();
@@ -267,7 +267,7 @@ describe("sample_page", () => {
       [sampleUrl("s1")]: { status: 200, body: makeSample() },
     });
 
-    const { router } = renderRoute("/s/s1", { role: "member" });
+    const { router } = await renderRoute("/s/s1", { role: "member" });
     fireEvent.click(await screen.findByRole("button", { name: fa.samples.repeat.button }));
 
     await waitFor(() => {
@@ -280,7 +280,7 @@ describe("sample_page", () => {
       [sampleUrl("s1")]: { status: 200, body: makeSample() },
     });
 
-    renderRoute("/s/s1", { role: "viewer" });
+    await renderRoute("/s/s1", { role: "viewer" });
     await screen.findByText("ZNO-261215-B1");
 
     expect(screen.queryByRole("button", { name: fa.samples.repeat.button })).toBeNull();

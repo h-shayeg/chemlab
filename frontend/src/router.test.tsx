@@ -55,7 +55,7 @@ describe("router", () => {
   });
 
   it("unknown_path_shows_not_found", async () => {
-    renderRoute("/nope");
+    await renderRoute("/nope");
 
     expect(await screen.findByText(fa.notFound.title)).toBeTruthy();
   });
