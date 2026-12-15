@@ -1,6 +1,8 @@
+import secrets
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +12,33 @@ class Settings(BaseSettings):
     app_env: Literal["dev", "test", "prod"] = "dev"
     database_url: str = "postgresql+asyncpg://chemlab:chemlab@localhost:5432/chemlab"
     redis_url: str = "redis://localhost:6379/0"
+    jwt_secret: str = ""
+    jwt_ttl_minutes: int = 60
+    telegram_bot_token: str = ""
+    telegram_legacy_bot_tokens: str = ""
+    auth_max_age_seconds: int = 86400
+    rate_limit_auth_per_min: int = 10
+    rate_limit_user_per_min: int = 120
+
+    @property
+    def bot_tokens(self) -> list[str]:
+        tokens = [self.telegram_bot_token.strip()]
+        if self.telegram_legacy_bot_tokens:
+            tokens.extend(t.strip() for t in self.telegram_legacy_bot_tokens.split(","))
+        return [t for t in tokens if t]
+
+    @model_validator(mode="after")
+    def _validate_auth(self) -> Self:
+        if self.app_env == "prod":
+            if len(self.jwt_secret) < 32:
+                msg = "jwt_secret must be at least 32 characters in prod"
+                raise ValueError(msg)
+            if not self.telegram_bot_token.strip():
+                msg = "telegram_bot_token is required in prod"
+                raise ValueError(msg)
+        elif not self.jwt_secret:
+            self.jwt_secret = secrets.token_urlsafe(32)
+        return self
 
 
 @lru_cache

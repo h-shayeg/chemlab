@@ -17,6 +17,12 @@ class BadRequest(DomainError):
     default_message: ClassVar[str] = "Bad request"
 
 
+class Unauthorized(DomainError):
+    code: ClassVar[str] = "UNAUTHORIZED"
+    status_code: ClassVar[int] = 401
+    default_message: ClassVar[str] = "Unauthorized"
+
+
 class NotFound(DomainError):
     code: ClassVar[str] = "NOT_FOUND"
     status_code: ClassVar[int] = 404
@@ -51,3 +57,9 @@ class GateRequired(DomainError):
     code: ClassVar[str] = "GATE_REQUIRED"
     status_code: ClassVar[int] = 403
     default_message: ClassVar[str] = "Join the channel first"
+
+
+class TooManyRequests(DomainError):
+    code: ClassVar[str] = "RATE_LIMITED"
+    status_code: ClassVar[int] = 429
+    default_message: ClassVar[str] = "Too many requests"

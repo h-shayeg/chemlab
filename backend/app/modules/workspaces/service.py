@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from app.core.context import Role, WorkspaceCtx
-from app.core.errors import Forbidden, NotFound
+from app.core.errors import Forbidden, NotFound, Unauthorized
 from app.core.uow import UnitOfWork
 from app.modules.workspaces import repository
 from app.modules.workspaces.schemas import SignInOut, TelegramUserIn, UserOut, WorkspaceOut
@@ -23,6 +23,20 @@ async def sign_in(uow: UnitOfWork, data: TelegramUserIn) -> SignInOut:
         await repository.add_member(uow.session, ws.id, user.id, Role.owner)
     else:
         await repository.get_personal_workspace(uow.session, user.id)
+
+    workspaces = await list_workspaces(uow, user.id)
+    return SignInOut(
+        user=UserOut.model_validate(user),
+        workspaces=workspaces,
+    )
+
+
+async def get_me(uow: UnitOfWork, user_id: UUID) -> SignInOut:
+    user = await repository.get_user(uow.session, user_id)
+    if user is None:
+        raise Unauthorized("User not found")
+    if user.is_blocked:
+        raise Forbidden("User is blocked")
 
     workspaces = await list_workspaces(uow, user.id)
     return SignInOut(

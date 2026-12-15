@@ -111,3 +111,7 @@ async def list_for_user(
     )
     result = await session.execute(stmt)
     return [(ws, Role(role)) for ws, role in result.all()]
+
+
+async def get_user(session: AsyncSession, user_id: UUID) -> User | None:
+    return await session.get(User, user_id)
