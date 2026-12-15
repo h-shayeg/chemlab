@@ -1,15 +1,10 @@
-import type { FieldPath, FieldValues } from "react-hook-form";
+import type { FieldPath, FieldValues, UseFormSetError } from "react-hook-form";
 import { ApiError } from "../api/errors";
 
 interface ValidationDetail {
   loc: (string | number)[];
   msg: string;
 }
-
-export type FieldErrorSetter<TFieldValues extends FieldValues = FieldValues> = (
-  name: FieldPath<TFieldValues>,
-  error: { message: string },
-) => void;
 
 function isValidationDetail(item: unknown): item is ValidationDetail {
   if (typeof item !== "object" || item === null) {
@@ -25,7 +20,7 @@ function isValidationDetail(item: unknown): item is ValidationDetail {
 
 export function applyServerErrors<TFieldValues extends FieldValues>(
   error: unknown,
-  setError: FieldErrorSetter<TFieldValues>,
+  setError: UseFormSetError<TFieldValues>,
 ): boolean {
   if (!(error instanceof ApiError) || error.status !== 422 || !Array.isArray(error.details)) {
     return false;
