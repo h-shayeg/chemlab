@@ -1,0 +1,240 @@
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearToken } from "../../api/token";
+import type { SampleOut } from "../../api/types";
+import { fa } from "../../i18n/fa";
+import { WebApp } from "../../telegram/sdk";
+import { stubFetch } from "../../test/fetchStub";
+import { renderRoute, TEST_WORKSPACE_ID } from "../../test/renderRoute";
+
+vi.mock("../../telegram/useMainButton", () => ({
+  useMainButton: vi.fn(),
+}));
+
+vi.mock("../../telegram/useBackButton", () => ({
+  useBackButton: vi.fn(),
+}));
+
+vi.mock("../../telegram/haptics", () => ({
+  haptic: {
+    tap: vi.fn(),
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+vi.mock("../../telegram/sdk", async () => {
+  const { createFakeWebApp } = await import("../../test/fakeWebApp");
+  return { WebApp: createFakeWebApp() };
+});
+
+function makeSample(overrides: Partial<SampleOut> = {}): SampleOut {
+  return {
+    id: "s1",
+    project_id: "p1",
+    code: "ZNO-261215-B1",
+    code_prefix: "ZNO",
+    batch_no: 1,
+    material_name: "اکسید روی",
+    synthesis_date: "2026-12-15",
+    conditions: {},
+    notes: null,
+    status: "done",
+    parent_sample_id: null,
+    qr_token: "qr-1",
+    metadata: {},
+    created_by: "01950000-0000-7000-8000-000000000001",
+    created_at: "2026-12-15T00:00:00Z",
+    updated_at: "2026-12-15T00:00:00Z",
+    ...overrides,
+  };
+}
+
+const sampleUrl = (id: string) => `GET /api/v1/w/${TEST_WORKSPACE_ID}/samples/${id}`;
+const deleteSampleUrl = (id: string) => `DELETE /api/v1/w/${TEST_WORKSPACE_ID}/samples/${id}`;
+
+describe("sample_page", () => {
+  beforeEach(() => {
+    clearToken();
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+    clearToken();
+    vi.unstubAllGlobals();
+  });
+
+  it("shows_code_material_and_status", async () => {
+    stubFetch({
+      [sampleUrl("s1")]: {
+        status: 200,
+        body: makeSample({ code: "ZNO-261215-B1", material_name: "اکسید روی", status: "planned" }),
+      },
+    });
+
+    renderRoute("/s/s1");
+
+    expect(await screen.findByText("ZNO-261215-B1")).toBeTruthy();
+    expect(screen.getByText("اکسید روی")).toBeTruthy();
+    expect(screen.getByText(fa.samples.status.planned)).toBeTruthy();
+  });
+
+  it("shows_synthesis_date_in_persian_calendar", async () => {
+    stubFetch({
+      [sampleUrl("s1")]: {
+        status: 200,
+        body: makeSample({ synthesis_date: "2026-12-15" }),
+      },
+    });
+
+    renderRoute("/s/s1");
+
+    const dateEl = await screen.findByText(/۱۴۰۵/);
+    expect(dateEl.textContent).toContain("آذر");
+  });
+
+  it("shows_only_filled_conditions", async () => {
+    stubFetch({
+      [sampleUrl("s1")]: {
+        status: 200,
+        body: {
+          ...makeSample(),
+          conditions: { temperature_c: 80, solvent: null },
+        },
+      },
+    });
+
+    renderRoute("/s/s1");
+
+    expect(await screen.findByText(fa.samples.cond.temperature_c)).toBeTruthy();
+    expect(screen.getByText("80")).toBeTruthy();
+    expect(screen.queryByText(fa.samples.cond.solvent)).toBeNull();
+  });
+
+  it("shows_reagents", async () => {
+    stubFetch({
+      [sampleUrl("s1")]: {
+        status: 200,
+        body: {
+          ...makeSample(),
+          conditions: {
+            reagents: [
+              { name: "Zn(NO3)2", amount: 2.5, unit: "g" },
+              { name: "NaOH", amount: null, unit: null },
+            ],
+          },
+        },
+      },
+    });
+
+    renderRoute("/s/s1");
+
+    expect(await screen.findByText(fa.samples.cond.reagents)).toBeTruthy();
+    expect(screen.getByText("Zn(NO3)2 2.5 g")).toBeTruthy();
+    expect(screen.getByText("NaOH")).toBeTruthy();
+  });
+
+  it("hides_conditions_section_when_empty", async () => {
+    stubFetch({
+      [sampleUrl("s1")]: {
+        status: 200,
+        body: {
+          ...makeSample(),
+          conditions: { temperature_c: null, solvent: "", reagents: [] },
+        },
+      },
+    });
+
+    renderRoute("/s/s1");
+    await screen.findByText("ZNO-261215-B1");
+
+    expect(screen.queryByText(fa.samples.conditions)).toBeNull();
+  });
+
+  it("repeat_links_to_parent_sample", async () => {
+    const parent = makeSample({ id: "s-parent", code: "ZNO-261210-B1" });
+    const child = makeSample({
+      id: "s-child",
+      code: "ZNO-261215-B2",
+      parent_sample_id: parent.id,
+    });
+
+    stubFetch({
+      [sampleUrl(child.id)]: { status: 200, body: child },
+      [sampleUrl(parent.id)]: { status: 200, body: parent },
+    });
+
+    const { router } = renderRoute(`/s/${child.id}`);
+    const parentLink = await screen.findByText(fa.samples.repeatOf(parent.code));
+    fireEvent.click(parentLink);
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/s/${parent.id}`);
+    });
+  });
+
+  it("not_found_message_on_404", async () => {
+    stubFetch({
+      [sampleUrl("missing")]: {
+        status: 404,
+        body: { error: { code: "NOT_FOUND", message: "Sample not found" } },
+      },
+    });
+
+    renderRoute("/s/missing");
+
+    expect(await screen.findByText(fa.samples.notFound)).toBeTruthy();
+  });
+
+  it("delete_hidden_for_member", async () => {
+    stubFetch({
+      [sampleUrl("s1")]: { status: 200, body: makeSample() },
+    });
+
+    renderRoute("/s/s1", { role: "member" });
+    await screen.findByText("ZNO-261215-B1");
+
+    expect(screen.queryByRole("button", { name: fa.samples.delete })).toBeNull();
+  });
+
+  it("delete_confirmed_deletes_and_opens_project", async () => {
+    vi.mocked(WebApp.showConfirm).mockImplementation((_msg, cb) => cb?.(true));
+    const sample = makeSample({ id: "s1", project_id: "p-42" });
+    const stub = stubFetch({
+      [sampleUrl("s1")]: { status: 200, body: sample },
+      [deleteSampleUrl("s1")]: { status: 204 },
+    });
+
+    const { router } = renderRoute("/s/s1", { role: "admin" });
+    fireEvent.click(await screen.findByRole("button", { name: fa.samples.delete }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/p/p-42");
+    });
+    expect(
+      stub.calls.some(
+        (call) => call.method === "DELETE" && call.url.pathname.endsWith("/samples/s1"),
+      ),
+    ).toBe(true);
+  });
+
+  it("delete_cancelled_sends_nothing", async () => {
+    vi.mocked(WebApp.showConfirm).mockImplementation((_msg, cb) => cb?.(false));
+    const stub = stubFetch({
+      [sampleUrl("s1")]: { status: 200, body: makeSample() },
+      [deleteSampleUrl("s1")]: { status: 204 },
+    });
+
+    renderRoute("/s/s1", { role: "owner" });
+    fireEvent.click(await screen.findByRole("button", { name: fa.samples.delete }));
+
+    await waitFor(() => {
+      expect(WebApp.showConfirm).toHaveBeenCalledWith(
+        fa.samples.confirmDelete,
+        expect.any(Function),
+      );
+    });
+    expect(stub.calls.some((call) => call.method === "DELETE")).toBe(false);
+  });
+});

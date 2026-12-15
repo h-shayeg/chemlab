@@ -5,12 +5,12 @@ import { Badge } from "../../components/Badge";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
 import { ScreenSkeleton } from "../../components/ScreenSkeleton";
-import { Section } from "../../components/Section";
 import { fa } from "../../i18n/fa";
 import { canEdit } from "../../lib/roles";
 import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
 import { useSession } from "../auth/hooks";
+import { SampleList } from "../samples/SampleList";
 import { projectQuery } from "./api";
 
 export function ProjectPage() {
@@ -89,9 +89,7 @@ function ProjectDetail({ ws, projectId, editable }: ProjectDetailProps) {
         <p className="whitespace-pre-wrap text-sm text-subtitle">{project.description}</p>
       ) : null}
 
-      <Section title={fa.samples.title}>
-        <EmptyState message={fa.samples.comingSoon} />
-      </Section>
+      <SampleList ws={ws} projectId={project.id} />
     </main>
   );
 }

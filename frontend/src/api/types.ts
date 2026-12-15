@@ -9,3 +9,7 @@ export type ProjectOut = components["schemas"]["ProjectOut"];
 export type ProjectIn = components["schemas"]["ProjectIn"];
 export type ProjectPatch = components["schemas"]["ProjectPatch"];
 export type PageProjectOut = components["schemas"]["Page_ProjectOut_"];
+export type SampleOut = components["schemas"]["SampleOut"];
+export type SampleStatus = SampleOut["status"];
+export type PageSampleOut = components["schemas"]["Page_SampleOut_"];
+export type SynthesisConditions = components["schemas"]["SynthesisConditions"];

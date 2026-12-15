@@ -189,6 +189,24 @@ describe("projects_list", () => {
     expect(haptic.tap).toHaveBeenCalled();
   });
 
+  it("temporary_row_does_not_open_or_prefetch", async () => {
+    const temp = makeProject({ id: "temp-1", title: "پروژه موقت" });
+    const stub = stubFetch({
+      [PROJECTS_URL]: {
+        status: 200,
+        body: { items: [temp], next_cursor: null },
+      },
+    });
+
+    const { router } = renderRoute("/");
+    const row = await screen.findByText("پروژه موقت");
+    fireEvent.pointerDown(row);
+    fireEvent.click(row);
+
+    expect(router.state.location.pathname).toBe("/");
+    expect(stub.calls.some((call) => call.url.pathname.includes("/projects/temp-1"))).toBe(false);
+  });
+
   it("main_button_new_project_for_member", async () => {
     stubFetch({
       [PROJECTS_URL]: {
