@@ -46,16 +46,10 @@ async def test_concurrent_sign_in_creates_single_personal_workspace() -> None:
         assert len(workspaces) == 1
     finally:
         async with session_factory() as session:
-            user_obj = await session.scalar(select(User).where(User.telegram_id == telegram_id))
-            if user_obj is not None:
-                workspaces = await list_workspaces(UnitOfWork(session), user_obj.id)
-                await session.execute(
-                    delete(WorkspaceMember).where(WorkspaceMember.user_id == user_obj.id)
-                )
-                for ws in workspaces:
-                    ws_obj = await session.get(Workspace, ws.id)
-                    if ws_obj is not None:
-                        await session.delete(ws_obj)
-                await session.delete(user_obj)
+            uid = await session.scalar(select(User.id).where(User.telegram_id == telegram_id))
+            if uid is not None:
+                await session.execute(delete(WorkspaceMember).where(WorkspaceMember.user_id == uid))
+                await session.execute(delete(Workspace).where(Workspace.owner_user_id == uid))
+                await session.execute(delete(User).where(User.id == uid))
                 await session.commit()
         await engine.dispose()
