@@ -1,12 +1,48 @@
 import os
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from uuid import UUID
 
 import pytest
 import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.core.uow import UnitOfWork
+from app.core.config import get_settings
+from app.core.context import Role
+from app.core.security import create_access_token
+from app.core.uow import UnitOfWork, get_uow
+from app.main import create_app
+from app.modules.workspaces import service as workspaces_service
+from app.modules.workspaces.models import WorkspaceMember
+from app.modules.workspaces.schemas import TelegramUserIn
+
+
+async def _noop_hit(key: str, limit: int, window_seconds: int = 60) -> None:
+    return None
+
+
+@dataclass(frozen=True)
+class ApiEnv:
+    client: AsyncClient
+    a_user_id: UUID
+    a_ws_id: UUID
+    a_headers: dict[str, str]
+    b_user_id: UUID
+    b_ws_id: UUID
+    b_headers: dict[str, str]
+    _session: AsyncSession
+
+    async def add_member(self, ws_id: UUID, user_id: UUID, role: Role) -> None:
+        self._session.add(
+            WorkspaceMember(
+                workspace_id=ws_id,
+                user_id=user_id,
+                role=role.value,
+            )
+        )
+        await self._session.flush()
 
 
 @pytest.fixture(autouse=True)
@@ -42,3 +78,43 @@ async def session() -> AsyncIterator[AsyncSession]:
 @pytest.fixture
 def uow(session: AsyncSession) -> UnitOfWork:
     return UnitOfWork(session)
+
+
+@pytest_asyncio.fixture(scope="function")
+async def api(
+    session: AsyncSession,
+    uow: UnitOfWork,
+    monkeypatch: pytest.MonkeyPatch,
+) -> AsyncIterator[ApiEnv]:
+    monkeypatch.setattr("app.core.ratelimit.hit", _noop_hit)
+    monkeypatch.setattr(get_settings(), "required_channel_id", "")
+
+    a_sign_in = await workspaces_service.sign_in(
+        uow,
+        TelegramUserIn(telegram_id=910101, first_name="Alice", username="alice_lab"),
+    )
+    b_sign_in = await workspaces_service.sign_in(
+        uow,
+        TelegramUserIn(telegram_id=910102, first_name="Bob", username="bob_lab"),
+    )
+    token_a, _ = create_access_token(a_sign_in.user.id, a_sign_in.user.telegram_id)
+    token_b, _ = create_access_token(b_sign_in.user.id, b_sign_in.user.telegram_id)
+
+    app = create_app()
+
+    async def _override_get_uow() -> AsyncIterator[UnitOfWork]:
+        yield uow
+
+    app.dependency_overrides[get_uow] = _override_get_uow
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        yield ApiEnv(
+            client=client,
+            a_user_id=a_sign_in.user.id,
+            a_ws_id=a_sign_in.workspaces[0].id,
+            a_headers={"Authorization": f"Bearer {token_a}"},
+            b_user_id=b_sign_in.user.id,
+            b_ws_id=b_sign_in.workspaces[0].id,
+            b_headers={"Authorization": f"Bearer {token_b}"},
+            _session=session,
+        )
