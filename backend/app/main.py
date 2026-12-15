@@ -10,6 +10,7 @@ from app.core.error_handlers import install_error_handlers
 from app.core.health import router as health_router
 from app.core.logging import configure_logging, request_context
 from app.core.redis import get_redis
+from app.modules.auth.router import router as auth_router
 
 
 @asynccontextmanager
@@ -34,6 +35,7 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     app.middleware("http")(request_context)
     app.include_router(health_router, prefix="/api/v1")
+    app.include_router(auth_router, prefix="/api/v1")
     return app
 
 
