@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Encrypted database dump. Usage: backup.sh [daily|pre-deploy]
-# Keeps 7 daily + 4 weekly, and the last 5 taken before deploys.
+# Encrypted database dump plus the new uploaded files. Usage: backup.sh [daily|pre-deploy]
+# Keeps 7 daily + 4 weekly dumps, and the last 5 taken before deploys.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
@@ -36,3 +36,12 @@ else
   prune "$backup_dir/pre-deploy" 5
 fi
 echo "Backup written: $out"
+
+# The dump comes first, so every file it mentions is already in the store.
+if [ "$kind" = daily ]; then
+  bash infra/scripts/backup-files.sh
+else
+  # A deploy does not touch the files, so a broken store must not block the fix for it.
+  bash infra/scripts/backup-files.sh ||
+    echo "WARNING: the uploaded files were not backed up" >&2
+fi

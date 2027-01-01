@@ -62,5 +62,5 @@ source_modules = ["app.core"]
 forbidden_modules = ["app.modules"]
 
 [[tool.mypy.overrides]]
-module = ["aioboto3.*", "botocore.*"]
+module = ["aioboto3.*", "boto3.*", "botocore.*"]
 ignore_missing_imports = true
