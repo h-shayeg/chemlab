@@ -10,6 +10,8 @@ import { confirm } from "../../telegram/confirm";
 import { downloadFile } from "../../telegram/download";
 import { haptic } from "../../telegram/haptics";
 import { useSession } from "../auth/hooks";
+import { isDrawable } from "../preview/api";
+import { PreviewPanel } from "../preview/PreviewPanel";
 import {
   downloadLink,
   type FileTarget,
@@ -30,7 +32,16 @@ import {
 const ROW = "space-y-1.5 border-b border-secondary-bg px-4 py-3 last:border-b-0";
 const ACTION = "rounded-lg py-1 text-sm font-medium active:opacity-70 disabled:opacity-50";
 
-export function FilesSection({ ws, target }: { ws: string; target: FileTarget }) {
+export function FilesSection({
+  ws,
+  target,
+  testType,
+}: {
+  ws: string;
+  target: FileTarget;
+  /** The run's test type, on a run's own page: its instrument files can be drawn there. */
+  testType?: string;
+}) {
   const { user, workspace } = useSession();
   const queryClient = useQueryClient();
   const query = useInfiniteQuery(filesQuery(ws, target));
@@ -57,15 +68,18 @@ export function FilesSection({ ws, target }: { ws: string; target: FileTarget })
         {uploads.map((item) => (
           <UploadRow key={item.id} item={item} />
         ))}
-        {files.map((file) => (
-          <FileRow
-            key={file.id}
-            ws={ws}
-            file={file}
-            fromRun={!("runId" in target) && file.test_run_id !== null}
-            deletable={editable && (file.uploaded_by === user.id || canDelete(workspace?.role))}
-          />
-        ))}
+        {files.map((file) => {
+          const Row = testType && isDrawable(testType, file.original_name) ? ChartFileRow : FileRow;
+          return (
+            <Row
+              key={file.id}
+              ws={ws}
+              file={file}
+              fromRun={!("runId" in target) && file.test_run_id !== null}
+              deletable={editable && (file.uploaded_by === user.id || canDelete(workspace?.role))}
+            />
+          );
+        })}
         {query.isPending ? <p className="px-4 py-3 text-sm text-hint">…</p> : null}
         {query.isError ? (
           <div className="flex items-center justify-between gap-3 px-4 py-3">
@@ -189,6 +203,33 @@ function Thumbnail({ url }: { url: string }) {
       onError={() => setBroken(true)}
       className="h-14 w-14 shrink-0 rounded-lg bg-secondary-bg object-cover"
     />
+  );
+}
+
+/** The chart is asked for only when opened: building it is work for the server. */
+function ChartFileRow(props: Omit<Parameters<typeof FileRow>[0], "action" | "children">) {
+  const [open, setOpen] = useState(false);
+  return (
+    <FileRow
+      {...props}
+      action={
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => {
+            haptic.tap();
+            setOpen(!open);
+          }}
+          className={`${ACTION} text-accent`}
+        >
+          {open ? fa.preview.hide : fa.preview.show}
+        </button>
+      }
+    >
+      {open ? (
+        <PreviewPanel ws={props.ws} fileId={props.file.id} name={props.file.original_name} />
+      ) : null}
+    </FileRow>
   );
 }
 
