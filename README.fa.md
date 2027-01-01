@@ -56,6 +56,6 @@ make fe-dev
 
 ## مجوز
 
-استفاده، تغییر و انتشار آزاد است، با [مجوز MIT](LICENSE).
+استفاده، تغییر و انتشار آزاد است، با [مجوز MIT](LICENSE). فونت وزیرمتن که همراه پروژه است [مجوز OFL](backend/app/modules/reports/fonts/OFL.txt) دارد.
 
 </div>
