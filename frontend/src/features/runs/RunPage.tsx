@@ -16,6 +16,7 @@ import { confirm } from "../../telegram/confirm";
 import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
 import { useSession } from "../auth/hooks";
+import { FilesSection } from "../files/FilesSection";
 import { sampleQuery } from "../samples/api";
 import { useTestTypeMap } from "../testTypes/api";
 import { runLineageQuery, runQuery, useDeleteRun } from "./api";
@@ -188,6 +189,8 @@ function RunDetail({
           <p className="whitespace-pre-wrap px-4 py-3 text-sm text-text">{run.notes}</p>
         </Section>
       ) : null}
+
+      <FilesSection ws={ws} target={{ runId: run.id }} />
 
       {deletable ? (
         <div className="space-y-2 pt-2 text-center">

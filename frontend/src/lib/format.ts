@@ -51,3 +51,15 @@ export function isoToLocalInput(iso: string): string {
 export function localInputToIso(value: string): string {
   return new Date(value).toISOString();
 }
+
+const BYTE_UNITS = ["بایت", "کیلوبایت", "مگابایت", "گیگابایت"] as const;
+
+export function formatBytes(bytes: number): string {
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toLocaleString("fa-IR", { maximumFractionDigits: 1 })} ${BYTE_UNITS[unit]}`;
+}

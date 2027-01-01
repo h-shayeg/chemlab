@@ -17,6 +17,8 @@
 	# Presigned upload and download URLs. Same origin, so no CORS is needed; the
 	# signature covers the host header, which reverse_proxy passes through.
 	handle /{$S3_BUCKET:chemlab-files}/* {
+		# Telegram Web's downloader fetches the file from its own origin.
+		header Access-Control-Allow-Origin "https://web.telegram.org"
 		reverse_proxy storage:8333
 	}
 

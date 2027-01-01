@@ -15,6 +15,7 @@ import { confirm } from "../../telegram/confirm";
 import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
 import { useSession } from "../auth/hooks";
+import { FilesSection } from "../files/FilesSection";
 import { NewRunButton } from "../runs/NewRunButton";
 import { RunList } from "../runs/RunList";
 import { sampleQuery, useDeleteSample } from "./api";
@@ -281,6 +282,8 @@ function SampleDetail({
       {editable ? (
         <NewRunButton ws={ws} projectId={sample.project_id} sampleId={sample.id} />
       ) : null}
+
+      <FilesSection ws={ws} target={{ sampleId: sample.id }} />
 
       {deletable ? (
         <div className="space-y-2 pt-2 text-center">
