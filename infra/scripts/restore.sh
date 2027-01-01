@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: restore.sh <backup.dump.age> <key file> [--replace]
 # Without --replace it only proves that the backup can be restored.
-# With --replace the backup becomes the live database; the old one is kept as <name>_old.
+# With --replace the backup becomes the live database; the old one is kept as <name>_old,
+# and the uploaded files from ../files (next to the dump's folder) are put back.
 set -euo pipefail
 [ $# -ge 2 ] || { echo "usage: restore.sh <backup.dump.age> <key file> [--replace]" >&2; exit 1; }
 # Resolve before lib.sh moves to the repo root.
@@ -37,13 +38,43 @@ for table in users workspaces projects samples test_runs; do
   echo "  $table: $(psql_admin "$tmp" "SELECT count(*) FROM $table")"
 done
 
+# Read every file archive made for this key to the end, and check that no file is missing.
+files_dir="$(dirname "$(dirname "$backup")")/files"
+key_id="$(key_id "$(age-keygen -y "$key")")"
+archives=()
+for archive in "$files_dir"/files-*-"$key_id".tar.age; do
+  if [ -f "$archive" ]; then archives+=("$archive"); fi
+done
+work="$(mktemp -d)"
+trap 'rm -rf "$work"; psql_admin postgres "DROP DATABASE IF EXISTS $tmp WITH (FORCE)" || true' EXIT
+: >"$work/found"
+for archive in ${archives[@]+"${archives[@]}"}; do
+  age -d -i "$key" "$archive" | tar --warning=no-unknown-keyword -tvf - |
+    awk '{print $NF, $3}' >>"$work/found"
+done
+psql_admin "$tmp" "SELECT storage_key || ' ' || size_bytes FROM files WHERE status = 'ready'" |
+  sed '/^$/d' | LC_ALL=C sort >"$work/needed"
+needed="$(wc -l <"$work/needed")"
+missing="$(LC_ALL=C comm -23 "$work/needed" <(LC_ALL=C sort -u "$work/found") | wc -l)"
+echo "  files: $needed, of which missing from the backup: $missing"
+
 if [ "$mode" != --replace ]; then
-  echo "OK: this backup can be restored. The live database was not touched."
+  [ "$missing" -eq 0 ] || die "some files are not in $files_dir; the database part is fine"
+  echo "OK: this backup can be restored. The live data was not touched."
   exit 0
 fi
 
-read -rp "Replace the live database with this backup? Type yes: " answer
+read -rp "Replace the live data with this backup? Type yes: " answer
 [ "$answer" = yes ] || die "cancelled"
+
+# Files first: adding them is harmless, so a failure here leaves the database as it was.
+if [ "${#archives[@]}" -gt 0 ]; then
+  dc up -d --wait storage
+  for archive in "${archives[@]}"; do # oldest first, so a newer copy wins
+    age -d -i "$key" "$archive" |
+      dc run --rm -T --no-deps api python -m app.modules.storage.backup load
+  done
+fi
 
 dc stop api bot
 psql_admin postgres "DROP DATABASE IF EXISTS $old WITH (FORCE)"

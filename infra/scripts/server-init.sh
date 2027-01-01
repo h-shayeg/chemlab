@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y ca-certificates curl git openssl age ufw fail2ban unattended-upgrades cron
+apt-get install -y ca-certificates curl git openssl age rsync ufw fail2ban unattended-upgrades cron
 if ! docker compose version >/dev/null 2>&1; then
   apt-get install -y docker.io docker-compose-v2 docker-buildx
 fi
