@@ -6,6 +6,8 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+import app.core.dynamic  # noqa: F401
+import app.modules.billing.models  # noqa: F401
 import app.modules.lab.models  # noqa: F401
 import app.modules.storage.models  # noqa: F401
 import app.modules.workspaces.models  # noqa: F401

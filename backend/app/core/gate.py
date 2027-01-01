@@ -1,13 +1,10 @@
 import asyncio
 
-from fastapi import Depends
 from redis.exceptions import RedisError
 
 from app.core.config import get_settings
-from app.core.errors import GateRequired
 from app.core.logging import get_logger
 from app.core.redis import get_redis
-from app.core.security import CurrentUserDep
 from app.core.telegram import get_telegram, parse_chat_id
 
 _MEMBER_TTL = 900
@@ -80,11 +77,3 @@ async def is_member(telegram_id: int, refresh: bool = False) -> bool:
 
     await set_member(telegram_id, member)
     return member
-
-
-async def require_gate(user: CurrentUserDep) -> None:
-    if not await is_member(user.telegram_id):
-        raise GateRequired(extra={"channel_url": get_settings().channel_url})
-
-
-GateDep = Depends(require_gate)

@@ -4,9 +4,8 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Response
 from fastapi.responses import HTMLResponse
 
-from app.api.deps import WorkspaceCtxDep
+from app.api.deps import GateDep, WorkspaceCtxDep
 from app.core.errors import DomainError
-from app.core.gate import GateDep
 from app.core.security import CurrentUserDep
 from app.core.uow import UowDep
 from app.modules.lab import qr, qr_service
