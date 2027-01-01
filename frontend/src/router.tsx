@@ -3,6 +3,7 @@ import { RouteError } from "./components/RouteError";
 import { ScreenSkeleton } from "./components/ScreenSkeleton";
 import { NotFoundPage } from "./features/not-found/NotFoundPage";
 import { ProjectsPage } from "./features/projects/ProjectsPage";
+import { openStartParam } from "./features/qr/startParam";
 
 export function createRoutes(): RouteObject[] {
   return [
@@ -94,6 +95,12 @@ export function createRoutes(): RouteObject[] {
             Component: async () => (await import("./features/invite/InvitePage")).InvitePage,
           },
         },
+        {
+          path: "/qr/:token",
+          lazy: {
+            Component: async () => (await import("./features/qr/QrOpenPage")).QrOpenPage,
+          },
+        },
         { path: "*", element: <NotFoundPage /> },
       ],
     },
@@ -103,3 +110,4 @@ export function createRoutes(): RouteObject[] {
 export const routes = createRoutes();
 
 export const router = createBrowserRouter(routes);
+openStartParam(router);

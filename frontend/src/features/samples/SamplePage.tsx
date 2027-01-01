@@ -16,6 +16,7 @@ import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
 import { useSession } from "../auth/hooks";
 import { FilesSection } from "../files/FilesSection";
+import { QrSection } from "../qr/QrSection";
 import { NewRunButton } from "../runs/NewRunButton";
 import { RunList } from "../runs/RunList";
 import { sampleQuery, useDeleteSample } from "./api";
@@ -239,6 +240,8 @@ function SampleDetail({
           <ParentSampleRow ws={ws} parentId={sample.parent_sample_id} />
         ) : null}
       </Section>
+
+      <QrSection ws={ws} sampleId={sample.id} code={sample.code} />
 
       {conditions ? (
         <Section title={fa.samples.conditions}>

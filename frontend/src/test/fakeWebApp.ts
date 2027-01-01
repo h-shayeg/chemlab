@@ -2,6 +2,7 @@ import { vi } from "vitest";
 
 export interface FakeWebApp {
   initData: string;
+  platform: string;
   colorScheme: "light" | "dark";
   ready: ReturnType<typeof vi.fn>;
   expand: ReturnType<typeof vi.fn>;
@@ -15,6 +16,9 @@ export interface FakeWebApp {
   disableClosingConfirmation: ReturnType<typeof vi.fn>;
   showConfirm: ReturnType<
     typeof vi.fn<(message: string, callback?: (ok: boolean) => void) => void>
+  >;
+  showScanQrPopup: ReturnType<
+    typeof vi.fn<(params: { text?: string }, callback?: (value: string) => boolean) => void>
   >;
   MainButton: {
     setText: ReturnType<typeof vi.fn>;
@@ -42,6 +46,7 @@ export interface FakeWebApp {
 export function createFakeWebApp(): FakeWebApp {
   return {
     initData: "",
+    platform: "unknown",
     colorScheme: "light",
     ready: vi.fn(),
     expand: vi.fn(),
@@ -54,6 +59,8 @@ export function createFakeWebApp(): FakeWebApp {
     enableClosingConfirmation: vi.fn(),
     disableClosingConfirmation: vi.fn(),
     showConfirm: vi.fn<(message: string, callback?: (ok: boolean) => void) => void>(),
+    showScanQrPopup:
+      vi.fn<(params: { text?: string }, callback?: (value: string) => boolean) => void>(),
     MainButton: {
       setText: vi.fn(),
       show: vi.fn(),
