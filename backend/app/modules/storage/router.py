@@ -6,13 +6,20 @@ from fastapi import APIRouter, Depends, Response
 from app.api.deps import GateDep, WorkspaceCtxDep
 from app.core.pagination import Page
 from app.core.uow import UowDep
-from app.modules.storage import service
+from app.modules.storage import preview, service
 from app.modules.storage.provider import (
     StorageProvider,
     get_optional_storage,
     get_storage,
 )
-from app.modules.storage.schemas import AssignIn, DownloadOut, FileOut, PresignIn, PresignOut
+from app.modules.storage.schemas import (
+    AssignIn,
+    DownloadOut,
+    FileOut,
+    PresignIn,
+    PresignOut,
+    PreviewOut,
+)
 
 router = APIRouter(prefix="/w/{ws}/files", tags=["files"], dependencies=[GateDep])
 inbox_router = APIRouter(prefix="/w/{ws}", tags=["files"], dependencies=[GateDep])
@@ -49,6 +56,15 @@ async def download(
     storage: StorageDep,
 ) -> DownloadOut:
     return await service.download(uow, ctx, storage, file_id)
+
+
+@router.get("/{file_id}/preview", response_model=PreviewOut)
+async def file_preview(
+    file_id: UUID,
+    uow: UowDep,
+    ctx: WorkspaceCtxDep,
+) -> PreviewOut:
+    return await preview.get_preview(uow, ctx, file_id)
 
 
 @router.delete("/{file_id}", status_code=204, response_class=Response)

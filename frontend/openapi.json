@@ -1678,6 +1678,64 @@
         }
       }
     },
+    "/api/v1/w/{ws}/files/{file_id}/preview": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "File Preview",
+        "operationId": "file_preview_api_v1_w__ws__files__file_id__preview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ws"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/w/{ws}/files/{file_id}": {
       "delete": {
         "tags": [
@@ -3032,6 +3090,61 @@
         ],
         "title": "PresignOut"
       },
+      "PreviewOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "pending",
+              "unsupported",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_test_run",
+                  "unsupported_format"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "too_large",
+                  "too_many_points",
+                  "binary",
+                  "not_a_spectrum",
+                  "unreadable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Spectrum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "PreviewOut",
+        "description": "pending: ask again shortly. data is set only when ready."
+      },
       "ProjectIn": {
         "properties": {
           "title": {
@@ -4175,6 +4288,63 @@
           "workspaces"
         ],
         "title": "SignInOut"
+      },
+      "Spectrum": {
+        "properties": {
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y"
+          },
+          "x_label": {
+            "type": "string",
+            "title": "X Label"
+          },
+          "y_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Label"
+          },
+          "x_reversed": {
+            "type": "boolean",
+            "title": "X Reversed"
+          },
+          "points_total": {
+            "type": "integer",
+            "title": "Points Total"
+          },
+          "scans": {
+            "type": "integer",
+            "title": "Scans",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "x_label",
+          "y_label",
+          "x_reversed",
+          "points_total"
+        ],
+        "title": "Spectrum",
+        "description": "One curve, ready for a chart: x ascends and both lists have the same length."
       },
       "SynthesisConditions": {
         "properties": {

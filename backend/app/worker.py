@@ -15,7 +15,7 @@ from app.jobs import file_processing, reports
 from app.jobs.telegram_files import MAX_TRIES, ingest_telegram_file
 from app.modules.reports.tasks import REPORT_JOB
 from app.modules.storage.provider import close_storage
-from app.modules.storage.tasks import PROCESS_JOB
+from app.modules.storage.tasks import PREVIEW_JOB, PROCESS_JOB
 
 
 async def startup(ctx: dict[str, Any]) -> None:
@@ -47,6 +47,13 @@ class WorkerSettings:
             # Reading a 500 MB file takes a while.
             timeout=600,
             # A kept result would stop the hourly job from queueing the file again.
+            keep_result=0,
+        ),
+        func(
+            file_processing.build_file_preview,
+            name=PREVIEW_JOB,
+            max_tries=file_processing.MAX_TRIES,
+            # A kept result would block a later build with the same job id.
             keep_result=0,
         ),
         func(

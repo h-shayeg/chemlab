@@ -368,6 +368,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{ws}/files/{file_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** File Preview */
+        get: operations["file_preview_api_v1_w__ws__files__file_id__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{ws}/files/{file_id}": {
         parameters: {
             query?: never;
@@ -734,6 +751,20 @@ export interface components {
             };
             /** Expires In */
             expires_in: number;
+        };
+        /**
+         * PreviewOut
+         * @description pending: ask again shortly. data is set only when ready.
+         */
+        PreviewOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "pending" | "unsupported" | "failed";
+            /** Error */
+            error?: ("no_test_run" | "unsupported_format") | ("too_large" | "too_many_points" | "binary" | "not_a_spectrum" | "unreadable") | null;
+            data?: components["schemas"]["Spectrum"] | null;
         };
         /** ProjectIn */
         ProjectIn: {
@@ -1192,6 +1223,29 @@ export interface components {
             user: components["schemas"]["UserOut"];
             /** Workspaces */
             workspaces: components["schemas"]["WorkspaceOut"][];
+        };
+        /**
+         * Spectrum
+         * @description One curve, ready for a chart: x ascends and both lists have the same length.
+         */
+        Spectrum: {
+            /** X */
+            x: number[];
+            /** Y */
+            y: number[];
+            /** X Label */
+            x_label: string;
+            /** Y Label */
+            y_label: string | null;
+            /** X Reversed */
+            x_reversed: boolean;
+            /** Points Total */
+            points_total: number;
+            /**
+             * Scans
+             * @default 1
+             */
+            scans: number;
         };
         /** SynthesisConditions */
         SynthesisConditions: {
@@ -2158,6 +2212,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    file_preview_api_v1_w__ws__files__file_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
                 };
             };
             /** @description Validation Error */

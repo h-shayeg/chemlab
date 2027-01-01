@@ -9,7 +9,7 @@ from arq import Retry
 from app.core.errors import NotConfigured
 from app.core.logging import get_logger
 from app.core.uow import uow
-from app.modules.storage import cleanup, processing, repository, tasks
+from app.modules.storage import cleanup, preview, processing, repository, tasks
 from app.modules.storage.provider import get_optional_storage, get_storage
 
 MAX_TRIES = 3
@@ -28,6 +28,18 @@ async def post_process_file(ctx: dict[str, Any], file_id: str) -> None:
         get_logger().warning("processing_failed", error=type(error).__name__, attempt=attempt)
         if attempt < MAX_TRIES:
             raise Retry(defer=attempt * 30) from None
+
+
+async def build_file_preview(ctx: dict[str, Any], file_id: str, test_type_code: str) -> None:
+    try:
+        await preview.build_preview(get_storage(), UUID(file_id), test_type_code)
+    except NotConfigured:
+        return
+    except Exception as error:
+        attempt: int = ctx["job_try"]
+        get_logger().warning("preview_failed", error=type(error).__name__, attempt=attempt)
+        if attempt < MAX_TRIES:
+            raise Retry(defer=attempt * 5) from None
 
 
 async def requeue_unprocessed(ctx: dict[str, Any]) -> None:
