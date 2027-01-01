@@ -180,8 +180,9 @@ async def rerun(
         test_type=test_type,
         run_at=data.run_at,
         status=data.status,
-        instrument=parent.instrument if data.instrument is None else data.instrument,
-        operator=parent.operator if data.operator is None else data.operator,
+        # Absent means "copy from the parent"; an explicit null means "leave it empty".
+        instrument=data.instrument if "instrument" in data.model_fields_set else parent.instrument,
+        operator=data.operator if "operator" in data.model_fields_set else parent.operator,
         notes=data.notes,
         metadata=metadata,
         parent_run_id=parent.id,

@@ -65,6 +65,18 @@ export function createRoutes(): RouteObject[] {
           },
         },
         {
+          path: "/r/:runId/edit",
+          lazy: {
+            Component: async () => (await import("./features/runs/RunEditPage")).RunEditPage,
+          },
+        },
+        {
+          path: "/r/:runId/repeat",
+          lazy: {
+            Component: async () => (await import("./features/runs/RunRepeatPage")).RunRepeatPage,
+          },
+        },
+        {
           path: "/s/:sampleId/new-run",
           lazy: {
             Component: async () => (await import("./features/runs/RunFormPage")).RunFormPage,

@@ -112,6 +112,51 @@ export function metadataSchema(fields: FieldSpec[]) {
   );
 }
 
+/** A stored setting as the text its input shows. */
+export function settingText(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "";
+  }
+  if (Array.isArray(value)) {
+    return value.map(settingText).join("، ");
+  }
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+export function settingTexts(
+  fields: FieldSpec[],
+  metadata: Record<string, unknown>,
+): Record<string, string> {
+  return Object.fromEntries(fields.map((field) => [field.key, settingText(metadata[field.key])]));
+}
+
+export function isSettingChanged(
+  field: FieldSpec,
+  values: Record<string, string>,
+  initial: Record<string, string>,
+): boolean {
+  const before = initial[field.key] ?? "";
+  return (values[field.key] ?? before).trim() !== before.trim();
+}
+
+/**
+ * The server replaces metadata as a whole, so start from the saved object. Untouched settings and
+ * keys the form cannot show stay exactly as they were.
+ */
+export function mergeMetadata(
+  saved: Record<string, unknown>,
+  fields: FieldSpec[],
+  values: Record<string, string>,
+): Record<string, unknown> {
+  const initial = settingTexts(fields, saved);
+  const changed = fields.filter((field) => isSettingChanged(field, values, initial));
+  const changedKeys = new Set(changed.map((field) => field.key));
+  return {
+    ...Object.fromEntries(Object.entries(saved).filter(([key]) => !changedKeys.has(key))),
+    ...buildMetadata(changed, values),
+  };
+}
+
 export function buildMetadata(
   fields: FieldSpec[],
   values: Record<string, string>,

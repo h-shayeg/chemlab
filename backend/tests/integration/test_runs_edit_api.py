@@ -465,6 +465,24 @@ async def test_rerun_copies_instrument_and_operator_when_not_sent(api: ApiEnv) -
     assert child["notes"] is None
 
 
+async def test_rerun_with_null_instrument_and_operator_leaves_them_empty(api: ApiEnv) -> None:
+    _, _, root = await _setup_run(api, instrument="Bruker D8", operator="Hadi")
+
+    child = await _create_rerun(
+        api, api.a_ws_id, api.a_headers, root["id"], instrument=None, operator=None
+    )
+    assert child["instrument"] is None
+    assert child["operator"] is None
+
+
+async def test_rerun_clears_one_field_and_copies_the_other(api: ApiEnv) -> None:
+    _, _, root = await _setup_run(api, instrument="Bruker D8", operator="Hadi")
+
+    child = await _create_rerun(api, api.a_ws_id, api.a_headers, root["id"], operator=None)
+    assert child["instrument"] == "Bruker D8"
+    assert child["operator"] is None
+
+
 async def test_rerun_with_invalid_metadata_is_422(api: ApiEnv) -> None:
     _, _, root = await _setup_run(api)
 
