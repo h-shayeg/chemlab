@@ -68,6 +68,13 @@ export function shouldSave(query: Query): boolean {
   ) {
     return false;
   }
+  // A chart still being built has nothing worth keeping.
+  if (
+    scope === "preview" &&
+    (query.state.data as { status?: string } | undefined)?.status !== "ready"
+  ) {
+    return false;
+  }
   if (scope === "gate" && !(query.state.data as { member?: boolean } | undefined)?.member) {
     return false;
   }

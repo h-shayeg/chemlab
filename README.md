@@ -13,11 +13,12 @@ Lab work is kept as **workspace → project → sample → test run**. Repeating
 - File upload from the app, or by sending a file to the bot
 - QR labels for samples, and scanning them
 - Search by sample fields, and an offline cache of data already viewed
-- Word reports (API and background job; the screen for it is in progress)
+- Charts of XRD and FTIR instrument files on the test run page
+- Word and PDF reports
 
 ## State
 
-In development, with no public server yet. It runs locally and is covered by automated tests. The production scripts exist but have not been used on a real server, and the app has not been tried inside a real Telegram client yet. Not built yet: team workspaces, an admin panel and charts.
+In development, with no public server yet. It runs locally and is covered by automated tests. The production scripts exist but have not been used on a real server, and the app has not been tried inside a real Telegram client yet. Not built yet: team workspaces, and an admin panel.
 
 ## Run it locally
 
