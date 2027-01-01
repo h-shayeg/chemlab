@@ -15,6 +15,7 @@ import { confirm } from "../../telegram/confirm";
 import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
 import { useSession } from "../auth/hooks";
+import { NewRunButton } from "../runs/NewRunButton";
 import { RunList } from "../runs/RunList";
 import { sampleQuery, useDeleteSample } from "./api";
 import { SampleStatusBadge } from "./SampleStatusBadge";
@@ -277,6 +278,9 @@ function SampleDetail({
       ) : null}
 
       <RunList ws={ws} sampleId={sample.id} />
+      {editable ? (
+        <NewRunButton ws={ws} projectId={sample.project_id} sampleId={sample.id} />
+      ) : null}
 
       {deletable ? (
         <div className="space-y-2 pt-2 text-center">

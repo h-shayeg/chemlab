@@ -1,6 +1,8 @@
-import WebApp from "@twa-dev/sdk";
+import sdk from "@twa-dev/sdk";
 
-export { WebApp };
+// The package is CommonJS. Because this app is `"type": "module"`, Vite hands over the whole
+// module object here, with the real WebApp one level down in `default`.
+export const WebApp: typeof sdk = (sdk as typeof sdk & { default?: typeof sdk }).default ?? sdk;
 
 export function getInitData(): string {
   if (WebApp.initData) {
