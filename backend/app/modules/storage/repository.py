@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import undefer
 
 from app.modules.storage.models import File
 
@@ -103,6 +104,22 @@ async def get_any(session: AsyncSession, file_id: UUID, *, for_update: bool = Fa
     if for_update:
         stmt = stmt.with_for_update()
     return await session.scalar(stmt)
+
+
+async def get_with_preview(
+    session: AsyncSession,
+    file_id: UUID,
+    *,
+    workspace_id: UUID | None = None,
+    for_update: bool = False,
+) -> File | None:
+    """Also finds deleted rows. Only a background job may leave out the workspace."""
+    stmt = select(File).where(File.id == file_id).options(undefer(File.preview))
+    if workspace_id is not None:
+        stmt = stmt.where(File.workspace_id == workspace_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await session.scalar(stmt.execution_options(populate_existing=True))
 
 
 def _abandoned(before: datetime) -> tuple[ColumnElement[bool], ...]:

@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.modules.parsers.schemas import ParseErrorCode, Spectrum
+
 FileKind = Literal["raw", "processed", "image", "chart", "report", "other"]
 FileSource = Literal["upload", "bot", "chart_studio", "report"]
 FileStatus = Literal["pending", "ready", "failed", "deleted"]
@@ -64,6 +66,18 @@ class PresignOut(BaseModel):
 class DownloadOut(BaseModel):
     url: str
     expires_in: int
+
+
+PreviewStatus = Literal["ready", "pending", "unsupported", "failed"]
+PreviewError = Literal["no_test_run", "unsupported_format"] | ParseErrorCode
+
+
+class PreviewOut(BaseModel):
+    """pending: ask again shortly. data is set only when ready."""
+
+    status: PreviewStatus
+    error: PreviewError | None = None
+    data: Spectrum | None = None
 
 
 class FileOut(BaseModel):

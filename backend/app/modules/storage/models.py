@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
@@ -8,11 +9,13 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    SmallInteger,
     Text,
     UniqueConstraint,
     Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, CreatedAtMixin, IdMixin, SoftDeleteMixin
@@ -80,6 +83,12 @@ class File(IdMixin, CreatedAtMixin, SoftDeleteMixin, Base):
     thumbnail_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     # When the cleanup removed the object from the store; the row itself stays.
     purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The chart preview of an instrument file; large, so loaded only when asked for.
+    preview: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True, deferred=True
+    )
+    # Preview builds that started and left no result.
+    preview_tries: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
     # The text sent together with a file in Telegram.
     caption: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="pending")
