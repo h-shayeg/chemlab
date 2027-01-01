@@ -1,6 +1,8 @@
 import io
 from typing import Any
 
+from botocore.exceptions import ClientError
+
 from app.modules.storage import backup
 
 
@@ -9,6 +11,8 @@ class FakeS3:
         self.objects = dict(objects or {})
 
     def get_object(self, Bucket: str, Key: str) -> dict[str, Any]:  # noqa: N803
+        if Key not in self.objects:
+            raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
         data, content_type = self.objects[Key]
         return {"Body": io.BytesIO(data), "ContentLength": len(data), "ContentType": content_type}
 
@@ -33,3 +37,14 @@ def test_pack_then_load_keeps_bytes_and_content_type() -> None:
 
     assert count == 2
     assert target.objects == {key: source.objects[key] for key in list(source.objects)[:2]}
+
+
+def test_pack_goes_on_when_a_file_was_removed_after_listing() -> None:
+    source = FakeS3({"ws/a/kept.csv": (b"1", "text/csv")})
+    archive = io.BytesIO()
+
+    backup.pack(source, "bucket", ["etag ws/a/gone.csv\n", "etag ws/a/kept.csv\n"], archive)
+    target = FakeS3()
+
+    assert backup.load(target, "bucket", io.BytesIO(archive.getvalue())) == 1
+    assert list(target.objects) == ["ws/a/kept.csv"]

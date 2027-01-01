@@ -10,6 +10,7 @@ dependencies = [
     "asyncpg>=0.32.0",
     "fastapi>=0.168.1",
     "jsonschema>=4.26.0",
+    "pillow>=13.0.0",
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
     "redis>=5.3,<6",
@@ -30,6 +31,7 @@ dev = [
     "import-linter",
     "httpx>=0.29.0",
     "types-jsonschema>=4.26.0.20261006",
+    "time-machine>=3.6.0",
 ]
 
 [tool.ruff]

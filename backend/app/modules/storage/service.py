@@ -13,14 +13,17 @@ from app.core.pagination import Page, clamp_limit, decode_cursor, encode_cursor
 from app.core.uow import UnitOfWork
 from app.modules.lab import run_service, sample_service
 from app.modules.lab import service as project_service
-from app.modules.storage import repository
+from app.modules.storage import repository, tasks
 from app.modules.storage.models import File
+from app.modules.storage.processing import THUMBNAIL_TYPE
 from app.modules.storage.provider import StorageProvider
 from app.modules.storage.schemas import DownloadOut, FileOut, PresignIn, PresignOut
 from app.modules.workspaces import service as workspaces_service
 
 UPLOAD_URL_SECONDS = 900
 DOWNLOAD_URL_SECONDS = 300
+# Longer than a download link: the list stays on screen.
+THUMBNAIL_URL_SECONDS = 3600
 # How long an unconfirmed upload keeps its share of the quota.
 PENDING_RESERVATION = timedelta(hours=1)
 
@@ -61,14 +64,23 @@ async def _get_file(
     return file
 
 
-def _page(rows: list[File], limit: int) -> Page[FileOut]:
+async def _file_out(file: File, storage: StorageProvider | None) -> FileOut:
+    out = FileOut.model_validate(file)
+    if storage is not None and file.thumbnail_key is not None:
+        out.thumbnail_url = await storage.presign_view(
+            file.thumbnail_key, THUMBNAIL_TYPE, THUMBNAIL_URL_SECONDS
+        )
+    return out
+
+
+async def _page(rows: list[File], limit: int, storage: StorageProvider | None) -> Page[FileOut]:
     """rows holds one more than the page when there is a next one."""
     page_rows = rows[:limit]
     next_cursor = (
         encode_cursor(page_rows[-1].created_at, page_rows[-1].id) if len(rows) > limit else None
     )
     return Page(
-        items=[FileOut.model_validate(row) for row in page_rows],
+        items=[await _file_out(row, storage) for row in page_rows],
         next_cursor=next_cursor,
     )
 
@@ -160,6 +172,7 @@ async def confirm(
 
     file.status = "ready"
     file.confirmed_at = func.now()
+    uow.after_commit(partial(tasks.enqueue_processing, file.id))
     await uow.session.flush()
     await uow.session.refresh(file)
     return FileOut.model_validate(file)
@@ -217,6 +230,7 @@ async def ingest_bot_file(
     if not await workspaces_service.add_storage_used(uow, ctx.workspace_id, size, quota):
         await storage.delete(key)
         raise _quota_exceeded(used, quota)
+    uow.after_commit(partial(tasks.enqueue_processing, file.id))
     await uow.session.flush()
     await uow.session.refresh(file)
     return FileOut.model_validate(file)
@@ -309,6 +323,7 @@ async def delete_file(
 async def list_files(
     uow: UnitOfWork,
     ctx: WorkspaceCtx,
+    storage: StorageProvider | None,
     *,
     sample_id: UUID | None,
     test_run_id: UUID | None,
@@ -333,12 +348,13 @@ async def list_files(
         limit=page_limit,
         after=decode_cursor(cursor) if cursor is not None else None,
     )
-    return _page(rows, page_limit)
+    return await _page(rows, page_limit, storage)
 
 
 async def list_inbox(
     uow: UnitOfWork,
     ctx: WorkspaceCtx,
+    storage: StorageProvider | None,
     *,
     limit: int | None,
     cursor: str | None,
@@ -353,4 +369,4 @@ async def list_inbox(
         limit=page_limit,
         after=decode_cursor(cursor) if cursor is not None else None,
     )
-    return _page(rows, page_limit)
+    return await _page(rows, page_limit, storage)

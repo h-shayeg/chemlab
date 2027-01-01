@@ -174,6 +174,24 @@ function UploadRow({ item }: { item: UploadItem }) {
   );
 }
 
+/** Gone when it cannot load: offline, or a link kept from an earlier visit has expired. */
+function Thumbnail({ url }: { url: string }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) {
+    return null;
+  }
+  return (
+    <img
+      src={url}
+      // The name is written next to it.
+      alt=""
+      loading="lazy"
+      onError={() => setBroken(true)}
+      className="h-14 w-14 shrink-0 rounded-lg bg-secondary-bg object-cover"
+    />
+  );
+}
+
 export function FileRow({
   ws,
   file,
@@ -229,10 +247,17 @@ export function FileRow({
 
   return (
     <div className={ROW}>
-      <p className="truncate text-base font-medium text-text">
-        <bdi>{file.original_name}</bdi>
-      </p>
-      <p className="text-sm text-hint">{details.join(" · ")}</p>
+      <div className="flex items-center gap-3">
+        {file.thumbnail_url ? (
+          <Thumbnail key={file.thumbnail_url} url={file.thumbnail_url} />
+        ) : null}
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <p className="truncate text-base font-medium text-text">
+            <bdi>{file.original_name}</bdi>
+          </p>
+          <p className="text-sm text-hint">{details.join(" · ")}</p>
+        </div>
+      </div>
       {file.caption ? (
         <p dir="auto" className="line-clamp-4 whitespace-pre-wrap break-words text-sm text-text">
           {file.caption}

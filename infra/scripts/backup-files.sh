@@ -2,6 +2,7 @@
 # Encrypted copy of the uploaded files. Called by backup.sh.
 # Each run writes only what is new or changed into one archive, with a list of its
 # contents next to it. Archives are never pruned: an older dump may need any of them.
+# So a file the cleanup has removed from the store is still in the archives.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 

@@ -51,6 +51,16 @@ class File(IdMixin, CreatedAtMixin, SoftDeleteMixin, Base):
             "created_at",
             postgresql_where=text("status = 'pending'"),
         ),
+        Index(
+            "ix_files_unpurged",
+            "deleted_at",
+            postgresql_where=text("status = 'deleted' AND purged_at IS NULL"),
+        ),
+        Index(
+            "ix_files_unprocessed",
+            "confirmed_at",
+            postgresql_where=text("status = 'ready' AND sha256 IS NULL"),
+        ),
     )
 
     workspace_id: Mapped[UUID] = mapped_column(
@@ -67,6 +77,9 @@ class File(IdMixin, CreatedAtMixin, SoftDeleteMixin, Base):
     mime_type: Mapped[str] = mapped_column(Text, nullable=False)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     sha256: Mapped[str | None] = mapped_column(Text, nullable=True)
+    thumbnail_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # When the cleanup removed the object from the store; the row itself stays.
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # The text sent together with a file in Telegram.
     caption: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="pending")

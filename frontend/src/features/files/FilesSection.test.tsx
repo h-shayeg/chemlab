@@ -27,6 +27,7 @@ const file: FileOut = {
   kind: "raw",
   source: "upload",
   original_name: "xrd.csv",
+  thumbnail_url: null,
   caption: null,
   mime_type: "text/csv",
   size_bytes: 2048,
@@ -77,6 +78,17 @@ describe("files_section", () => {
     expect(screen.getByText(new RegExp(fa.files.runFile))).toBeTruthy();
     const list = calls.find((call) => call.url.pathname === `${base}/files`);
     expect(list?.url.searchParams.get("sample_id")).toBe("s1");
+  });
+
+  it("shows_a_preview_and_drops_it_when_it_cannot_load", async () => {
+    stub([{ ...file, thumbnail_url: "https://store.test/preview" }]);
+    await renderRoute("/s/s1");
+    await screen.findByText("xrd.csv");
+    const preview = document.querySelector("img");
+    expect(preview?.getAttribute("src")).toBe("https://store.test/preview");
+    fireEvent.error(preview as HTMLImageElement);
+    expect(document.querySelector("img")).toBeNull();
+    expect(screen.getByText("xrd.csv")).toBeTruthy();
   });
 
   it("downloads_through_telegram", async () => {

@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from functools import lru_cache
@@ -18,10 +19,25 @@ class ObjectInfo:
     size: int
 
 
+class ObjectMissing(Exception):
+    pass
+
+
+CHUNK_BYTES = 1024 * 1024
+
+
 class StorageProvider(Protocol):
     async def presign_put(self, key: str, content_type: str, size: int, expires: int) -> str: ...
 
     async def presign_get(self, key: str, filename: str, expires: int) -> str: ...
+
+    async def presign_view(self, key: str, content_type: str, expires: int) -> str:
+        """A URL that renders in the page: only for objects this app made itself."""
+        ...
+
+    def iter_chunks(self, key: str) -> AsyncIterator[bytes]:
+        """The object's bytes; raises ObjectMissing when there is no such object."""
+        ...
 
     async def head(self, key: str) -> ObjectInfo | None: ...
 
@@ -109,6 +125,36 @@ class S3StorageProvider:
         )
         return url
 
+    async def presign_view(self, key: str, content_type: str, expires: int) -> str:
+        client = await self._client(self._public_endpoint)
+        url: str = await client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": self._bucket,
+                "Key": key,
+                "ResponseContentType": content_type,
+                "ResponseContentDisposition": "inline",
+                "ResponseCacheControl": f"private, max-age={expires}",
+            },
+            ExpiresIn=expires,
+        )
+        return url
+
+    async def iter_chunks(self, key: str) -> AsyncIterator[bytes]:
+        client = await self._client(self._endpoint)
+        try:
+            response = await client.get_object(Bucket=self._bucket, Key=key)
+        except ClientError as exc:
+            if exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404:
+                raise ObjectMissing(key) from None
+            raise
+        body = response["Body"]
+        try:
+            while chunk := await body.read(CHUNK_BYTES):
+                yield chunk
+        finally:
+            body.close()
+
     async def head(self, key: str) -> ObjectInfo | None:
         client = await self._client(self._endpoint)
         try:
@@ -125,7 +171,12 @@ class S3StorageProvider:
 
     async def delete(self, key: str) -> None:
         client = await self._client(self._endpoint)
-        await client.delete_object(Bucket=self._bucket, Key=key)
+        try:
+            await client.delete_object(Bucket=self._bucket, Key=key)
+        except ClientError as exc:
+            # The bundled store has no bucket until the first upload: nothing to delete.
+            if exc.response.get("Error", {}).get("Code") != "NoSuchBucket":
+                raise
 
     async def close(self) -> None:
         self._clients.clear()
@@ -143,6 +194,16 @@ class InMemoryStorageProvider:
 
     async def presign_get(self, key: str, filename: str, expires: int) -> str:
         return f"memory://get/{key}?filename={quote(filename)}"
+
+    async def presign_view(self, key: str, content_type: str, expires: int) -> str:
+        return f"memory://view/{key}"
+
+    async def iter_chunks(self, key: str) -> AsyncIterator[bytes]:
+        if key not in self.objects:
+            raise ObjectMissing(key)
+        data = self.objects[key]
+        for start in range(0, len(data), CHUNK_BYTES):
+            yield data[start : start + CHUNK_BYTES]
 
     async def head(self, key: str) -> ObjectInfo | None:
         data = self.objects.get(key)
@@ -172,6 +233,14 @@ def get_storage() -> StorageProvider:
         secret_key=settings.s3_secret_key,
         addressing_style=settings.s3_addressing_style,
     )
+
+
+def get_optional_storage() -> StorageProvider | None:
+    """For reads that still work, without previews, when no store is configured."""
+    try:
+        return get_storage()
+    except NotConfigured:
+        return None
 
 
 async def close_storage() -> None:

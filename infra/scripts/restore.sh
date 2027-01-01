@@ -85,4 +85,6 @@ fi
 psql_admin postgres "ALTER DATABASE $tmp RENAME TO $db"
 # Starting runs the migrations, so an older backup is upgraded too.
 dc up -d --wait
+# The restore put back every file ever backed up, so let the cleanup look at deleted ones again.
+psql_admin "$db" "UPDATE files SET purged_at = NULL WHERE purged_at IS NOT NULL" >/dev/null
 echo "Done. The previous database is kept as $old."
