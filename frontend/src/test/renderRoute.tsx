@@ -32,6 +32,7 @@ export async function renderRoute(path: string, options: { role?: Role } = {}) {
     },
     workspaces: [workspace],
     workspace,
+    selectWorkspace: () => {},
   };
 
   const result = render(

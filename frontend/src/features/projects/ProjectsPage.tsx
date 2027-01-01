@@ -13,6 +13,7 @@ import { canEdit } from "../../lib/roles";
 import { haptic } from "../../telegram/haptics";
 import { useMainButton } from "../../telegram/useMainButton";
 import { useSession } from "../auth/hooks";
+import { ScanButton } from "../qr/ScanButton";
 import { type ProjectStatus, projectListQuery, projectQuery } from "./api";
 
 const HEADER_LINK = "rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70";
@@ -100,6 +101,8 @@ function ProjectsList({ ws, workspaceName, displayName, role }: ProjectsListProp
         <p className="mt-1 text-base text-text">{fa.home.greeting(displayName)}</p>
         <p className="mt-0.5 text-sm text-hint">{workspaceName}</p>
       </header>
+
+      <ScanButton />
 
       <div className="grid grid-cols-2 rounded-xl bg-secondary-bg p-1">
         {(

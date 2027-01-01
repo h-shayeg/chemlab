@@ -48,6 +48,10 @@ class Settings(BaseSettings):
         return [t for t in tokens if t]
 
     @property
+    def bot_username(self) -> str:
+        return self.telegram_bot_username.strip().removeprefix("@")
+
+    @property
     def webapp_url_resolved(self) -> str:
         return self.webapp_url.strip() or f"https://{self.domain}/"
 

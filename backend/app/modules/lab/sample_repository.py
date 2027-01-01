@@ -49,6 +49,12 @@ async def get(
     return await session.scalar(stmt)
 
 
+async def find_by_qr_token(session: AsyncSession, qr_token: str) -> Sample | None:
+    """Across all workspaces: the caller must check membership before using the result."""
+    stmt = select(Sample).where(Sample.qr_token == qr_token, Sample.deleted_at.is_(None))
+    return await session.scalar(stmt)
+
+
 async def list_page(
     session: AsyncSession,
     workspace_id: UUID,

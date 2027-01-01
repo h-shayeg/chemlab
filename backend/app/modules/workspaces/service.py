@@ -77,7 +77,7 @@ async def get_invite(uow: UnitOfWork, user_id: UUID) -> InviteOut:
         raise Forbidden("User is blocked")
 
     # Built per request, so changing the bot changes every link.
-    username = get_settings().telegram_bot_username.strip().removeprefix("@")
+    username = get_settings().bot_username
     if not username:
         get_logger().error("invite_link_not_configured", setting="TELEGRAM_BOT_USERNAME")
         raise NotConfigured("Invite links are not configured")

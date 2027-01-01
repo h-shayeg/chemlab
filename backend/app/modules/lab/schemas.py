@@ -87,6 +87,15 @@ class SampleIn(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class QrTargetOut(BaseModel):
+    workspace_id: UUID
+    sample_id: UUID
+
+
+class LabelLinkOut(BaseModel):
+    path: str
+
+
 class SampleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
