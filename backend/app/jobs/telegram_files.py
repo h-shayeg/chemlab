@@ -57,6 +57,8 @@ async def _ingest(bot: Bot, job: dict[str, Any]) -> None:
             original_name=job["name"],
             mime_type=job["mime_type"],
             data=data,
+            # Jobs queued before captions were kept have no such key.
+            caption=job.get("caption"),
         )
     if file.sample_id is not None:
         # Attached by an earlier run's buttons; keep what the message says now.

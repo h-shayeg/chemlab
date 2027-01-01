@@ -27,6 +27,7 @@ const file: FileOut = {
   kind: "raw",
   source: "upload",
   original_name: "xrd.csv",
+  caption: null,
   mime_type: "text/csv",
   size_bytes: 2048,
   status: "ready",

@@ -61,6 +61,18 @@ async def _get_file(
     return file
 
 
+def _page(rows: list[File], limit: int) -> Page[FileOut]:
+    """rows holds one more than the page when there is a next one."""
+    page_rows = rows[:limit]
+    next_cursor = (
+        encode_cursor(page_rows[-1].created_at, page_rows[-1].id) if len(rows) > limit else None
+    )
+    return Page(
+        items=[FileOut.model_validate(row) for row in page_rows],
+        next_cursor=next_cursor,
+    )
+
+
 async def presign(
     uow: UnitOfWork,
     ctx: WorkspaceCtx,
@@ -162,6 +174,7 @@ async def ingest_bot_file(
     original_name: str,
     mime_type: str,
     data: bytes,
+    caption: str | None = None,
 ) -> FileOut:
     """Save a file sent to the bot, not yet attached to anything (the Inbox).
 
@@ -193,6 +206,7 @@ async def ingest_bot_file(
         source="bot",
         storage_key=key,
         original_name=original_name,
+        caption=caption,
         mime_type=mime_type,
         size_bytes=size,
         status="ready",
@@ -319,13 +333,24 @@ async def list_files(
         limit=page_limit,
         after=decode_cursor(cursor) if cursor is not None else None,
     )
-    page_rows = rows[:page_limit]
-    next_cursor = (
-        encode_cursor(page_rows[-1].created_at, page_rows[-1].id)
-        if len(rows) > page_limit
-        else None
+    return _page(rows, page_limit)
+
+
+async def list_inbox(
+    uow: UnitOfWork,
+    ctx: WorkspaceCtx,
+    *,
+    limit: int | None,
+    cursor: str | None,
+) -> Page[FileOut]:
+    """The files the caller may attach: their own, or everyone's for an admin."""
+    ctx.require(Role.member)
+    page_limit = clamp_limit(limit)
+    rows = await repository.list_inbox(
+        uow.session,
+        ctx.workspace_id,
+        uploaded_by=None if ctx.role in (Role.owner, Role.admin) else ctx.user_id,
+        limit=page_limit,
+        after=decode_cursor(cursor) if cursor is not None else None,
     )
-    return Page(
-        items=[FileOut.model_validate(row) for row in page_rows],
-        next_cursor=next_cursor,
-    )
+    return _page(rows, page_limit)

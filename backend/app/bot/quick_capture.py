@@ -8,8 +8,9 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
+from app.core.config import get_settings
 from app.core.context import WorkspaceCtx
 from app.core.uow import UnitOfWork
 from app.modules.lab import sample_service, test_type_service
@@ -34,7 +35,7 @@ QUOTA_TEXT = "فضای فایل‌هات پر شده. چند فایل رو از 
 NO_STORAGE_TEXT = "ذخیره‌ی فایل هنوز روی سرور فعال نشده."
 BLOCKED_TEXT = "دسترسی تو به ChemLab بسته شده."
 JOIN_TEXT = "اول عضو کانال شو، بعد فایل رو دوباره بفرست. {url}"
-KEPT_TEXT = "«{name}» توی صندوق ورودی ذخیره موند. صفحه‌ی صندوق ورودی به‌زودی به برنامه اضافه می‌شه."
+KEPT_TEXT = "«{name}» توی صندوق ورودی ذخیره موند. هر وقت خواستی از برنامه وصلش کن."
 ATTACHED_TEXT = "«{name}» به {target} وصل شد."
 PICK_SAMPLE_TEXT = "«{name}» ذخیره شد. به کدوم نمونه وصلش کنم؟"
 PICK_RUN_TEXT = "«{name}»: به خود نمونه‌ی {code} وصل بشه یا به یکی از آزمایش‌هاش؟"
@@ -46,6 +47,7 @@ NOT_ALLOWED_TEXT = "اجازه‌ی این کار رو نداری."
 KEEP_BUTTON = "📥 فعلاً وصل نکن"
 SAMPLE_ITSELF_BUTTON = "🧪 خود نمونه"
 BACK_BUTTON = "↩️ برگشت"
+OPEN_INBOX_BUTTON = "📂 باز کردن صندوق ورودی"
 
 # s: a sample was picked, a: attach to the sample, r: attach to a run,
 # k: keep in the Inbox, l: back to the sample list.
@@ -101,6 +103,12 @@ def sample_keyboard(file_id: UUID, samples: list[SampleOut]) -> InlineKeyboardMa
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+def inbox_keyboard() -> InlineKeyboardMarkup:
+    url = f"{get_settings().webapp_url_resolved.rstrip('/')}/inbox"
+    button = InlineKeyboardButton(text=OPEN_INBOX_BUTTON, web_app=WebAppInfo(url=url))
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+
+
 async def run_keyboard(
     uow: UnitOfWork,
     file_id: UUID,
@@ -131,5 +139,5 @@ async def sample_prompt(
 ) -> tuple[str, InlineKeyboardMarkup | None]:
     samples = await sample_service.list_recent_samples(uow, ctx, RECENT_SAMPLES)
     if not samples:
-        return NO_SAMPLE_TEXT.format(name=name), None
+        return NO_SAMPLE_TEXT.format(name=name), inbox_keyboard()
     return PICK_SAMPLE_TEXT.format(name=name), sample_keyboard(file_id, samples)

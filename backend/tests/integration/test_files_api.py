@@ -257,3 +257,75 @@ async def test_presign_rejects_bad_input(api: ApiEnv, extra: dict[str, Any]) -> 
     _, sample_id = await _project_and_sample(api)
 
     assert (await _presign(api, sample_id, 10, **extra)).status_code == 422
+
+
+async def _bot_file(api: ApiEnv, session: AsyncSession, user_id: UUID, ref: str) -> str:
+    """An Inbox file, as the worker saves it."""
+    file = File(
+        workspace_id=api.a_ws_id,
+        kind="other",
+        source="bot",
+        storage_key=f"ws/{api.a_ws_id}/bot/{ref}/a.csv",
+        original_name="a.csv",
+        caption="۲ ساعت در ۸۰ درجه",
+        mime_type="text/csv",
+        size_bytes=10,
+        status="ready",
+        uploaded_by=user_id,
+    )
+    session.add(file)
+    await session.flush()
+    return str(file.id)
+
+
+def _inbox(api: ApiEnv) -> str:
+    return f"/api/v1/w/{api.a_ws_id}/inbox"
+
+
+async def _inbox_ids(api: ApiEnv, headers: dict[str, str], query: str = "") -> list[str]:
+    resp = await api.client.get(_inbox(api) + query, headers=headers)
+    assert resp.status_code == 200, resp.text
+    return [item["id"] for item in resp.json()["items"]]
+
+
+async def test_assigned_file_leaves_the_inbox(api: ApiEnv, session: AsyncSession) -> None:
+    _, sample_id = await _project_and_sample(api)
+    await _upload(api, session, sample_id, 100)  # attached from the start
+    file_id = await _bot_file(api, session, api.a_user_id, "1")
+
+    resp = await api.client.get(_inbox(api), headers=api.a_headers)
+    [item] = resp.json()["items"]
+    assert (item["id"], item["caption"]) == (file_id, "۲ ساعت در ۸۰ درجه")
+
+    assign = _url(api, f"/{file_id}/assign")
+    resp = await api.client.post(assign, json={"sample_id": sample_id}, headers=api.a_headers)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["sample_id"] == sample_id
+    assert await _inbox_ids(api, api.a_headers) == []
+
+    resp = await api.client.post(assign, json={"sample_id": sample_id}, headers=api.a_headers)
+    assert resp.status_code == 409
+
+
+async def test_assign_needs_exactly_one_target(api: ApiEnv, session: AsyncSession) -> None:
+    file_id = await _bot_file(api, session, api.a_user_id, "1")
+    resp = await api.client.post(_url(api, f"/{file_id}/assign"), json={}, headers=api.a_headers)
+    assert resp.status_code == 422
+
+
+async def test_inbox_is_paged_and_private_to_members(api: ApiEnv, session: AsyncSession) -> None:
+    mine = await _bot_file(api, session, api.a_user_id, "1")
+    theirs = await _bot_file(api, session, api.b_user_id, "2")
+
+    # Another workspace's Inbox is not reachable at all.
+    resp = await api.client.get(_inbox(api), headers=api.b_headers)
+    assert resp.status_code == 404
+
+    await api.add_member(api.a_ws_id, api.b_user_id, Role.member)
+    assert await _inbox_ids(api, api.b_headers) == [theirs]
+    assert set(await _inbox_ids(api, api.a_headers)) == {mine, theirs}
+
+    first = await api.client.get(_inbox(api) + "?limit=1", headers=api.a_headers)
+    cursor = first.json()["next_cursor"]
+    rest = await _inbox_ids(api, api.a_headers, f"?limit=1&cursor={cursor}")
+    assert {first.json()["items"][0]["id"], *rest} == {mine, theirs}

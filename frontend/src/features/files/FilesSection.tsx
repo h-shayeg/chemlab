@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useSyncExternalStore } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 import type { FileOut } from "../../api/types";
 import { LoadMore } from "../../components/LoadMore";
 import { Section } from "../../components/Section";
@@ -174,16 +174,21 @@ function UploadRow({ item }: { item: UploadItem }) {
   );
 }
 
-function FileRow({
+export function FileRow({
   ws,
   file,
   fromRun,
   deletable,
+  action,
+  children,
 }: {
   ws: string;
   file: FileOut;
   fromRun: boolean;
   deletable: boolean;
+  /** One more button before the download button. */
+  action?: ReactNode;
+  children?: ReactNode;
 }) {
   const remove = useDeleteFile(ws);
   const [busy, setBusy] = useState(false);
@@ -228,7 +233,13 @@ function FileRow({
         <bdi>{file.original_name}</bdi>
       </p>
       <p className="text-sm text-hint">{details.join(" · ")}</p>
+      {file.caption ? (
+        <p dir="auto" className="line-clamp-4 whitespace-pre-wrap break-words text-sm text-text">
+          {file.caption}
+        </p>
+      ) : null}
       <div className="flex gap-5">
+        {action}
         <button
           type="button"
           disabled={busy}
@@ -257,6 +268,7 @@ function FileRow({
           {fa.common.actionFailed}
         </p>
       ) : null}
+      {children}
     </div>
   );
 }

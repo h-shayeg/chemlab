@@ -67,6 +67,8 @@ class File(IdMixin, CreatedAtMixin, SoftDeleteMixin, Base):
     mime_type: Mapped[str] = mapped_column(Text, nullable=False)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     sha256: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The text sent together with a file in Telegram.
+    caption: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="pending")
     uploaded_by: Mapped[UUID] = mapped_column(
         Uuid,
