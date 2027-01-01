@@ -9,6 +9,21 @@ type TestFields = {
 };
 
 describe("forms.ts", () => {
+  it("nested_loc_becomes_dotted_path", () => {
+    type Nested = { metadata: { scans: string } };
+    const setError = vi.fn<UseFormSetError<Nested>>();
+    const err = new ApiError(422, "VALIDATION_ERROR", "Invalid", {
+      details: [
+        { loc: ["body", "metadata", "scans"], msg: "کم است" },
+        { loc: ["body"], msg: "x" },
+      ],
+    });
+
+    expect(applyServerErrors<Nested>(err, setError)).toBe(true);
+    expect(setError).toHaveBeenCalledTimes(1);
+    expect(setError).toHaveBeenCalledWith("metadata.scans", { message: "کم است" });
+  });
+
   it("applies_422_details_to_fields", () => {
     const setError = vi.fn<UseFormSetError<TestFields>>();
     const err = new ApiError(422, "VALIDATION_ERROR", "Invalid", {

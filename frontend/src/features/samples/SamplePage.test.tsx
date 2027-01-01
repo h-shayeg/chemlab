@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearToken } from "../../api/token";
 import type { SampleOut } from "../../api/types";
 import { fa } from "../../i18n/fa";
 import { WebApp } from "../../telegram/sdk";
+import { useMainButton } from "../../telegram/useMainButton";
 import { stubFetch } from "../../test/fetchStub";
 import { renderRoute, TEST_WORKSPACE_ID } from "../../test/renderRoute";
 
@@ -52,6 +53,34 @@ function makeSample(overrides: Partial<SampleOut> = {}): SampleOut {
 
 const sampleUrl = (id: string) => `GET /api/v1/w/${TEST_WORKSPACE_ID}/samples/${id}`;
 const deleteSampleUrl = (id: string) => `DELETE /api/v1/w/${TEST_WORKSPACE_ID}/samples/${id}`;
+
+function stubSampleWithProject(status: "active" | "archived", { runs = 200 } = {}) {
+  return stubFetch({
+    [sampleUrl("s1")]: { status: 200, body: makeSample() },
+    [`GET /api/v1/w/${TEST_WORKSPACE_ID}/samples/s1/runs`]: {
+      status: runs,
+      body:
+        runs === 200
+          ? { items: [], next_cursor: null }
+          : { error: { code: "INTERNAL", message: "boom" } },
+    },
+    [`GET /api/v1/w/${TEST_WORKSPACE_ID}/projects/p1`]: {
+      status: 200,
+      body: {
+        id: "p1",
+        title: "پروژه",
+        description: null,
+        status,
+        created_by: "01950000-0000-7000-8000-000000000001",
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+      },
+    },
+  });
+}
+
+const newRunButtonShown = () =>
+  vi.mocked(useMainButton).mock.calls.some(([text]) => text === fa.runs.new);
 
 describe("sample_page", () => {
   beforeEach(() => {
@@ -284,5 +313,55 @@ describe("sample_page", () => {
     await screen.findByText("ZNO-261215-B1");
 
     expect(screen.queryByRole("button", { name: fa.samples.repeat.button })).toBeNull();
+  });
+
+  it("main_button_new_run_on_active_project", async () => {
+    stubSampleWithProject("active");
+
+    const { router } = await renderRoute("/s/s1", { role: "member" });
+    await waitFor(() => {
+      expect(newRunButtonShown()).toBe(true);
+    });
+
+    const onClick = vi.mocked(useMainButton).mock.calls.at(-1)?.[1];
+    await act(async () => {
+      onClick?.();
+    });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/s/s1/new-run");
+    });
+  });
+
+  it("no_new_run_button_on_archived_project", async () => {
+    const stub = stubSampleWithProject("archived");
+
+    await renderRoute("/s/s1");
+    await waitFor(() => {
+      expect(stub.calls.some((call) => call.url.pathname.endsWith("/projects/p1"))).toBe(true);
+    });
+    await act(async () => {});
+
+    expect(newRunButtonShown()).toBe(false);
+  });
+
+  it("no_new_run_button_for_viewer", async () => {
+    stubSampleWithProject("active");
+
+    await renderRoute("/s/s1", { role: "viewer" });
+    await screen.findByText("ZNO-261215-B1");
+    await act(async () => {});
+
+    expect(newRunButtonShown()).toBe(false);
+  });
+
+  it("no_new_run_button_when_run_list_fails", async () => {
+    stubSampleWithProject("active", { runs: 500 });
+
+    await renderRoute("/s/s1");
+    expect(await screen.findByText(fa.common.actionFailed)).toBeTruthy();
+    await act(async () => {});
+
+    // The last registration wins the button text, so it must be the retry one.
+    expect(vi.mocked(useMainButton).mock.calls.at(-1)?.[0]).toBe(fa.common.retry);
   });
 });

@@ -31,11 +31,12 @@ export function applyServerErrors<TFieldValues extends FieldValues>(
     if (!isValidationDetail(item)) {
       continue;
     }
-    const last = item.loc[item.loc.length - 1];
-    if (last === undefined) {
+    const [head, ...rest] = item.loc;
+    const path = head === "body" || head === "query" || head === "path" ? rest : item.loc;
+    if (path.length === 0) {
       continue;
     }
-    setError(String(last) as FieldPath<TFieldValues>, { message: item.msg });
+    setError(path.join(".") as FieldPath<TFieldValues>, { message: item.msg });
     applied = true;
   }
   return applied;

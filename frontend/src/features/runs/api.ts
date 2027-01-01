@@ -1,6 +1,12 @@
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { unwrap } from "../../api/errors";
+import type { RunIn } from "../../api/types";
 
 const PAGE_SIZE = 20;
 const INITIAL_CURSOR: string | undefined = undefined;
@@ -40,5 +46,20 @@ export function runQuery(ws: string, id: string) {
           params: { path: { ws, run_id: id } },
         }),
       ),
+  });
+}
+
+export function useCreateRun(ws: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: RunIn) =>
+      unwrap(await api.POST("/w/{ws}/runs", { params: { path: { ws } }, body })),
+    onSuccess: (created) => {
+      queryClient.setQueryData(runKeys.detail(ws, created.id), created);
+      void queryClient.invalidateQueries({
+        queryKey: runKeys.all(ws),
+        predicate: (query) => query.queryKey[3] !== created.id,
+      });
+    },
   });
 }

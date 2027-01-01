@@ -7,7 +7,7 @@ interface FieldProps extends Omit<UseFormRegisterReturn, "ref"> {
   multiline?: boolean | undefined;
   rows?: number | undefined;
   placeholder?: string | undefined;
-  type?: "text" | "date" | undefined;
+  type?: "text" | "date" | "datetime-local" | undefined;
   inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"] | undefined;
   dir?: "ltr" | "rtl" | "auto" | undefined;
   autoCapitalize?: InputHTMLAttributes<HTMLInputElement>["autoCapitalize"] | undefined;
