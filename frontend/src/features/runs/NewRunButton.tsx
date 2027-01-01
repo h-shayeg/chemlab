@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { loadFailed } from "../../api/errors";
 import { fa } from "../../i18n/fa";
 import { haptic } from "../../telegram/haptics";
 import { useMainButton } from "../../telegram/useMainButton";
@@ -26,7 +27,7 @@ export function NewRunButton({
 }) {
   const { data: project } = useQuery(projectQuery(ws, projectId));
   // A failed run list uses the MainButton for "retry"; two handlers would both fire.
-  const { isError: runsFailed } = useInfiniteQuery(sampleRunsQuery(ws, sampleId));
+  const runsFailed = loadFailed(useInfiniteQuery(sampleRunsQuery(ws, sampleId)));
   return project?.status === "active" && !runsFailed ? (
     <NewRunMainButton sampleId={sampleId} />
   ) : null;

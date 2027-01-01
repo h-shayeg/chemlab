@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { loadFailed } from "../../api/errors";
 import type { InviteOut } from "../../api/types";
 import { ErrorScreen } from "../../components/ErrorScreen";
 import { InfoRow } from "../../components/InfoRow";
@@ -25,7 +26,7 @@ export function InvitePage() {
   if (query.isPending) {
     return <ScreenSkeleton />;
   }
-  if (query.isError) {
+  if (!query.data || loadFailed(query)) {
     return (
       <ErrorScreen
         message={fa.session.error}

@@ -4,6 +4,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Saved query data is thrown away when it was written by another build.
+  define: { __APP_BUILD__: JSON.stringify(String(Date.now())) },
   build: {
     rolldownOptions: {
       output: {

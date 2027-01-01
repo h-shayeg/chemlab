@@ -1,11 +1,13 @@
 from datetime import date, datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import ColumnElement, Select, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
-from app.modules.lab.models import Project, Sample, SampleCodeCounter
+from app.modules.lab.models import Project, Sample, SampleCodeCounter, TestRun
 
 
 async def next_batch_no(
@@ -106,3 +108,66 @@ async def list_recent_active(session: AsyncSession, workspace_id: UUID, limit: i
         .limit(limit)
     )
     return list((await session.scalars(stmt)).all())
+
+
+# Arabic yeh and kaf, which some keyboards type in place of the Persian letters.
+_ARABIC_LETTERS = "\u064a\u0643"
+_PERSIAN_LETTERS = "\u06cc\u06a9"
+
+
+def _contains_text(column: InstrumentedAttribute[str], needle: str) -> ColumnElement[bool]:
+    needle = needle.translate(str.maketrans(_ARABIC_LETTERS, _PERSIAN_LETTERS))
+    for special in ("\\", "%", "_"):
+        needle = needle.replace(special, "\\" + special)
+    folded = func.translate(column, _ARABIC_LETTERS, _PERSIAN_LETTERS)
+    return folded.ilike(f"%{needle}%", escape="\\")
+
+
+def search_stmt(
+    workspace_id: UUID,
+    *,
+    text: str | None,
+    test_type_code: str | None,
+    date_from: date | None,
+    date_to: date | None,
+    conditions: dict[str, Any] | None,
+    run_metadata: dict[str, Any] | None,
+    limit: int,
+    after: tuple[datetime, UUID] | None,
+) -> Select[Sample, str]:
+    """Samples of the workspace with their project title.
+
+    JSONB filters use `@>` only, which is what the `jsonb_path_ops` GIN indexes serve.
+    """
+    stmt = (
+        select(Sample, Project.title)
+        .join(Project, Project.id == Sample.project_id)
+        .where(
+            Sample.workspace_id == workspace_id,
+            Sample.deleted_at.is_(None),
+            Project.deleted_at.is_(None),
+        )
+    )
+    if text is not None:
+        stmt = stmt.where(
+            or_(_contains_text(Sample.code, text), _contains_text(Sample.material_name, text))
+        )
+    if date_from is not None:
+        stmt = stmt.where(Sample.synthesis_date >= date_from)
+    if date_to is not None:
+        stmt = stmt.where(Sample.synthesis_date <= date_to)
+    if conditions:
+        stmt = stmt.where(Sample.conditions.contains(conditions))
+    if test_type_code is not None or run_metadata:
+        runs = select(TestRun.sample_id).where(
+            TestRun.workspace_id == workspace_id,
+            TestRun.deleted_at.is_(None),
+        )
+        if test_type_code is not None:
+            runs = runs.where(TestRun.test_type_code == test_type_code)
+        if run_metadata:
+            runs = runs.where(TestRun.meta.contains(run_metadata))
+        stmt = stmt.where(Sample.id.in_(runs))
+    if after is not None:
+        stmt = stmt.where(tuple_(Sample.created_at, Sample.id) < after)
+    return stmt.order_by(Sample.created_at.desc(), Sample.id.desc()).limit(limit + 1)

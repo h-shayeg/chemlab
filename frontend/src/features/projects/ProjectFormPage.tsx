@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router";
 import { z } from "zod";
-import { ApiError } from "../../api/errors";
+import { ApiError, loadFailed } from "../../api/errors";
 import type { ProjectOut, ProjectPatch, Role } from "../../api/types";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
@@ -12,6 +12,7 @@ import { Field } from "../../components/Field";
 import { ScreenSkeleton } from "../../components/ScreenSkeleton";
 import { fa } from "../../i18n/fa";
 import { applyServerErrors } from "../../lib/forms";
+import { isFromLastVisit } from "../../lib/lastVisit";
 import { canDelete, canEdit } from "../../lib/roles";
 import { confirm } from "../../telegram/confirm";
 import { haptic } from "../../telegram/haptics";
@@ -52,11 +53,12 @@ interface EditProjectLoaderProps {
 function EditProjectLoader({ ws, role, projectId }: EditProjectLoaderProps) {
   const query = useQuery(projectQuery(ws, projectId));
 
-  if (query.isPending) {
+  const outdated = isFromLastVisit(query);
+  if (query.isPending || (outdated && query.isFetching)) {
     return <ScreenSkeleton />;
   }
 
-  if (query.isError) {
+  if (!query.data || outdated || loadFailed(query)) {
     if (query.error instanceof ApiError && query.error.status === 404) {
       return (
         <main className="px-4 py-6">

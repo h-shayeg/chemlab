@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ApiError } from "../../api/errors";
+import { ApiError, loadFailed } from "../../api/errors";
 import { Badge } from "../../components/Badge";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
@@ -53,7 +53,7 @@ function ProjectDetail({ ws, projectId, editable }: ProjectDetailProps) {
     return <ScreenSkeleton />;
   }
 
-  if (query.isError) {
+  if (!query.data || loadFailed(query)) {
     if (query.error instanceof ApiError && query.error.status === 404) {
       return (
         <main className="px-4 py-6">

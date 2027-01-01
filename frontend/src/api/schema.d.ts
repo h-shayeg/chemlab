@@ -436,6 +436,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{ws}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_v1_w__ws__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/qr/{qr_token}": {
         parameters: {
             query?: never;
@@ -634,6 +651,13 @@ export interface components {
         Page_SampleOut_: {
             /** Items */
             items: components["schemas"]["SampleOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[SearchHitOut] */
+        Page_SearchHitOut_: {
+            /** Items */
+            items: components["schemas"]["SearchHitOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -1004,6 +1028,68 @@ export interface components {
              * @enum {string}
              */
             status: "planned" | "done" | "failed";
+        };
+        /** SearchHitOut */
+        SearchHitOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Code */
+            code: string;
+            /** Code Prefix */
+            code_prefix: string;
+            /** Batch No */
+            batch_no: number;
+            /** Material Name */
+            material_name: string;
+            /**
+             * Synthesis Date
+             * Format: date
+             */
+            synthesis_date: string;
+            /** Conditions */
+            conditions: {
+                [key: string]: unknown;
+            };
+            /** Notes */
+            notes: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "done" | "failed";
+            /** Parent Sample Id */
+            parent_sample_id: string | null;
+            /** Qr Token */
+            qr_token: string;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Project Title */
+            project_title: string;
         };
         /** SignInOut */
         SignInOut: {
@@ -2112,6 +2198,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_FileOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_w__ws__search_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                test_type?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                /** @description JSON object */
+                conditions?: string | null;
+                /** @description JSON object */
+                run_metadata?: string | null;
+                limit?: number | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SearchHitOut_"];
                 };
             };
             /** @description Validation Error */

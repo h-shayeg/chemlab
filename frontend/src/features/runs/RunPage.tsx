@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
-import { ApiError } from "../../api/errors";
+import { ApiError, loadFailed } from "../../api/errors";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
 import { InfoRow } from "../../components/InfoRow";
@@ -79,7 +79,7 @@ function RunDetail({
     return <ScreenSkeleton />;
   }
 
-  if (runQ.isError) {
+  if (!runQ.data || loadFailed(runQ)) {
     if (isNotFound(runQ.error)) {
       return <EmptyState message={fa.runs.notFound} />;
     }

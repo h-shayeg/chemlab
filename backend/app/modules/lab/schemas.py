@@ -119,6 +119,10 @@ class SampleOut(BaseModel):
     updated_at: datetime
 
 
+class SearchHitOut(SampleOut):
+    project_title: str
+
+
 class SamplePatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

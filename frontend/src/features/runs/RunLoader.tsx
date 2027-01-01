@@ -7,6 +7,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
 import { ScreenSkeleton } from "../../components/ScreenSkeleton";
 import { fa } from "../../i18n/fa";
+import { isFromLastVisit } from "../../lib/lastVisit";
 import { useSession } from "../auth/hooks";
 import { sampleQuery } from "../samples/api";
 import { testTypesQuery } from "../testTypes/api";
@@ -59,10 +60,14 @@ function LoadedRun({ ws, runId, children }: RunLoaderProps & { ws: string; runId
   if (runQ.error instanceof ApiError && runQ.error.status === 404) {
     return notFound();
   }
-  if (runQ.data && sampleQ.data && typesQ.data) {
+  const outdated = isFromLastVisit(runQ);
+  if (outdated && runQ.isFetching) {
+    return <ScreenSkeleton />;
+  }
+  if (runQ.data && !outdated && sampleQ.data && typesQ.data) {
     return children({ ws, run: runQ.data, sample: sampleQ.data, testTypes: typesQ.data });
   }
-  if (runQ.isError || sampleQ.isError || typesQ.isError) {
+  if (outdated || runQ.isError || sampleQ.isError || typesQ.isError) {
     return (
       <ErrorScreen
         message={fa.session.error}
