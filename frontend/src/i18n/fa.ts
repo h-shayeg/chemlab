@@ -125,7 +125,26 @@ export const fa = {
     operator: "اپراتور",
     metadata: "تنظیمات آزمون",
     sample: (code: string) => `نمونه ${code}`,
-    repeatOf: "تکرارِ آزمون قبلی",
+    repeatOf: (n: number) => `تکرارِ تلاش ${n.toLocaleString("fa-IR")}`,
+    rerun: {
+      button: "تکرار آزمون",
+      title: "تکرار آزمون",
+      copied: (n: number) =>
+        `دستگاه، اپراتور و تنظیمات از تلاش ${n.toLocaleString("fa-IR")} کپی شده‌اند. هرکدام را که لازم است عوض کنید.`,
+      previous: (n: number, value: string) => `تلاش ${n.toLocaleString("fa-IR")}: ${value}`,
+      empty: "خالی",
+    },
+    edit: {
+      title: "ویرایش آزمون",
+      typeFixed: "نوع آزمون بعد از ثبت عوض نمی‌شود.",
+    },
+    lineage: {
+      title: "تلاش‌های این آزمون",
+      current: "(همین آزمون)",
+    },
+    delete: "حذف آزمون",
+    confirmDelete: "این آزمون حذف شود؟",
+    hasReruns: "این آزمون تکرار دارد و حذف نمی‌شود. اول تکرارهای آن را حذف کنید.",
     status: {
       pending: "در انتظار",
       valid: "معتبر",

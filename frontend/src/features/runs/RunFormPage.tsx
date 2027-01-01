@@ -1,20 +1,15 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { Controller, type FieldError, type Resolver, useForm, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 import { useNavigate, useParams } from "react-router";
-import { z } from "zod";
 import { ApiError } from "../../api/errors";
-import type { RunStatus, SampleOut, TestTypeOut } from "../../api/types";
+import type { SampleOut, TestTypeOut } from "../../api/types";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
-import { Field } from "../../components/Field";
 import { ScreenSkeleton } from "../../components/ScreenSkeleton";
-import { Section } from "../../components/Section";
-import { Segmented, type SegmentedOption } from "../../components/Segmented";
 import { SelectField } from "../../components/SelectField";
 import { fa } from "../../i18n/fa";
-import { formatDateTime, localInputToIso, nowLocalInput } from "../../lib/format";
+import { localInputToIso } from "../../lib/format";
 import { applyServerErrors } from "../../lib/forms";
 import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
@@ -23,40 +18,9 @@ import { useSession } from "../auth/hooks";
 import { sampleQuery } from "../samples/api";
 import { testTypesQuery } from "../testTypes/api";
 import { useCreateRun } from "./api";
-import { buildMetadata, type FieldSpec, metadataSchema, schemaFields } from "./schemaFields";
-
-const STATUS_OPTIONS: ReadonlyArray<SegmentedOption<RunStatus>> = [
-  { value: "pending", label: fa.runs.status.pending },
-  { value: "valid", label: fa.runs.status.valid },
-  { value: "failed", label: fa.runs.status.failed },
-  { value: "needs_rerun", label: fa.runs.status.needs_rerun },
-];
-
-function makeRunSchema(fields: FieldSpec[]) {
-  return z.object({
-    test_type_code: z.string().min(1, fa.runs.form.typeRequired),
-    run_at: z.string().min(1, fa.runs.form.runAtRequired),
-    status: z.enum(["pending", "valid", "failed", "needs_rerun"]),
-    instrument: z.string().max(200, fa.runs.form.tooLong(200)),
-    operator: z.string().max(200, fa.runs.form.tooLong(200)),
-    notes: z.string().max(5000, fa.runs.form.tooLong(5000)),
-    metadata: metadataSchema(fields),
-  });
-}
-
-interface RunFormValues {
-  test_type_code: string;
-  run_at: string;
-  status: RunStatus;
-  instrument: string;
-  operator: string;
-  notes: string;
-  metadata: Record<string, string>;
-}
-
-function fieldsFor(testTypes: TestTypeOut[], code: string): FieldSpec[] {
-  return schemaFields(testTypes.find((t) => t.code === code)?.metadata_schema);
-}
+import { RunFields } from "./RunFields";
+import { emptyRunValues, fieldsFor, orNull, type RunFormValues, useRunForm } from "./runForm";
+import { buildMetadata } from "./schemaFields";
 
 function groupByCategory(testTypes: TestTypeOut[]) {
   const groups = new Map<TestTypeOut["category"], TestTypeOut[]>();
@@ -64,10 +28,6 @@ function groupByCategory(testTypes: TestTypeOut[]) {
     groups.set(type.category, [...(groups.get(type.category) ?? []), type]);
   }
   return [...groups];
-}
-
-function orNull(text: string): string | null {
-  return text.trim() || null;
 }
 
 export function RunFormPage() {
@@ -125,30 +85,6 @@ function RunForm({ ws, sample, testTypes }: RunFormProps) {
   const navigate = useNavigate();
   const createRun = useCreateRun(ws);
   const [formError, setFormError] = useState<string | null>(null);
-  const [defaultValues] = useState<RunFormValues>(() => ({
-    test_type_code: "",
-    run_at: nowLocalInput(),
-    status: "pending",
-    instrument: "",
-    operator: "",
-    notes: "",
-    metadata: {},
-  }));
-
-  // The schema depends on the chosen test type, so it is built from the current values.
-  const resolver: Resolver<RunFormValues> = (values, context, options) => {
-    const fields = fieldsFor(testTypes, values.test_type_code);
-    // Inputs that just appeared are not registered yet, so fill them with their defaults.
-    const complete = {
-      ...defaultValues,
-      ...values,
-      metadata: Object.fromEntries(
-        fields.map((field) => [field.key, values.metadata?.[field.key] ?? ""]),
-      ),
-    };
-    return zodResolver(makeRunSchema(fields))(complete, context, options);
-  };
-
   const {
     control,
     register,
@@ -156,15 +92,9 @@ function RunForm({ ws, sample, testTypes }: RunFormProps) {
     handleSubmit,
     setError,
     formState: { errors, isValid },
-  } = useForm<RunFormValues>({
-    resolver,
-    mode: "onChange",
-    shouldUnregister: true,
-    defaultValues,
-  });
+  } = useRunForm(testTypes, emptyRunValues).form;
 
   const typeCode = useWatch({ control, name: "test_type_code" }) ?? "";
-  const runAt = useWatch({ control, name: "run_at" }) ?? defaultValues.run_at;
   const fields = fieldsFor(testTypes, typeCode);
   const isSaving = createRun.isPending;
 
@@ -208,36 +138,6 @@ function RunForm({ ws, sample, testTypes }: RunFormProps) {
     loading: isSaving,
   });
 
-  function renderSetting(field: FieldSpec) {
-    const name = `metadata.${field.key}` as const;
-    const error = (errors.metadata?.[field.key] as FieldError | undefined)?.message;
-    const numeric = field.kind === "number" || field.kind === "integer";
-
-    return (
-      <div key={field.key} className={numeric ? "min-w-0" : "col-span-2 min-w-0"}>
-        {field.kind === "enum" ? (
-          <SelectField label={field.label} error={error} {...register(name)}>
-            <option value="">{fa.runs.form.notSelected}</option>
-            {field.options?.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </SelectField>
-        ) : (
-          <Field
-            label={field.label}
-            error={error}
-            inputMode={numeric ? "decimal" : undefined}
-            dir={numeric ? "ltr" : undefined}
-            placeholder={field.kind === "list" ? fa.runs.form.listHint : undefined}
-            {...register(name)}
-          />
-        )}
-      </div>
-    );
-  }
-
   return (
     <main className="space-y-5 px-4 py-6 text-start">
       {formError ? (
@@ -280,59 +180,13 @@ function RunForm({ ws, sample, testTypes }: RunFormProps) {
         </SelectField>
 
         {typeCode ? (
-          <>
-            <div className="space-y-1.5">
-              <Field
-                label={fa.runs.runAt}
-                type="datetime-local"
-                error={errors.run_at?.message}
-                {...register("run_at")}
-              />
-              {runAt ? <p className="text-xs text-hint">{formatDateTime(runAt)}</p> : null}
-            </div>
-
-            <Controller
-              control={control}
-              name="status"
-              render={({ field }) => (
-                <Segmented
-                  label={fa.runs.form.statusLabel}
-                  options={STATUS_OPTIONS}
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-
-            <Field
-              label={fa.runs.instrument}
-              error={errors.instrument?.message}
-              {...register("instrument")}
-            />
-            <Field
-              label={fa.runs.operator}
-              error={errors.operator?.message}
-              {...register("operator")}
-            />
-
-            <Section title={fa.runs.metadata}>
-              {fields.length > 0 ? (
-                // Keyed by type so that a setting shared by two types starts empty again.
-                <div key={typeCode} className="grid grid-cols-2 items-start gap-x-3 gap-y-4 p-4">
-                  {fields.map(renderSetting)}
-                </div>
-              ) : (
-                <p className="p-4 text-sm text-hint">{fa.runs.form.noSettings}</p>
-              )}
-            </Section>
-
-            <Field
-              label={fa.samples.notes}
-              error={errors.notes?.message}
-              multiline
-              {...register("notes")}
-            />
-          </>
+          <RunFields
+            control={control}
+            register={register}
+            errors={errors}
+            fields={fields}
+            typeCode={typeCode}
+          />
         ) : null}
       </form>
     </main>

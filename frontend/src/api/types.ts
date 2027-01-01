@@ -21,3 +21,5 @@ export type RunStatus = RunOut["status"];
 export type PageRunOut = components["schemas"]["Page_RunOut_"];
 export type TestTypeOut = components["schemas"]["TestTypeOut"];
 export type RunIn = components["schemas"]["RunIn"];
+export type RunPatch = components["schemas"]["RunPatch"];
+export type RunRerunIn = components["schemas"]["RunRerunIn"];

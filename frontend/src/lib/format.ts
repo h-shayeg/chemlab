@@ -7,12 +7,15 @@ export function formatDate(isoDate: string): string {
   return persianDateFormatter.format(new Date(isoDate));
 }
 
-export function todayIso(): string {
-  const now = new Date();
-  const year = String(now.getFullYear()).padStart(4, "0");
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
+function localDate(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+export function todayIso(): string {
+  return localDate(new Date());
 }
 
 const dateTimeFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
@@ -28,11 +31,20 @@ export function formatDateTime(iso: string): string {
   return dateTimeFormatter.format(date);
 }
 
+function localDateTime(date: Date): string {
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${localDate(date)}T${hours}:${minutes}`;
+}
+
 export function nowLocalInput(): string {
-  const now = new Date();
-  const hours = String(now.getHours()).padStart(2, "0");
-  const minutes = String(now.getMinutes()).padStart(2, "0");
-  return `${todayIso()}T${hours}:${minutes}`;
+  return localDateTime(new Date());
+}
+
+/** The value a `datetime-local` input shows for a stored instant: local time, no seconds. */
+export function isoToLocalInput(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : localDateTime(date);
 }
 
 /** A `datetime-local` value has no zone; `new Date` reads it as local time. */

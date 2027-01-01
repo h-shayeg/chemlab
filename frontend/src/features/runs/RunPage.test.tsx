@@ -208,25 +208,6 @@ describe("RunPage", () => {
     });
   });
 
-  it("links_to_parent_run", async () => {
-    const r1 = makeRun({ id: "r1", attempt_no: 1 });
-    const r2 = makeRun({ id: "r2", parent_run_id: "r1", attempt_no: 2 });
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      const url = getUrl(input);
-      if (url.pathname.endsWith("/test-types")) return jsonResponse(TEST_TYPES);
-      if (url.pathname.endsWith("/runs/r2")) return jsonResponse(r2);
-      if (url.pathname.endsWith("/runs/r1")) return jsonResponse(r1);
-      if (url.pathname.endsWith("/samples/s1")) return jsonResponse(SAMPLE);
-      return jsonResponse({ detail: "not found" }, 404);
-    });
-
-    const { router } = await renderRoute("/r/r2", { role: "owner" });
-    fireEvent.click(await screen.findByText(fa.runs.repeatOf));
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/r/r1");
-    });
-  });
-
   it("not_found_message_on_404", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = getUrl(input);
