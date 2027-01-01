@@ -9,6 +9,10 @@ export interface FakeWebApp {
   isVersionAtLeast: ReturnType<typeof vi.fn<(version: string) => boolean>>;
   onEvent: ReturnType<typeof vi.fn>;
   openTelegramLink: ReturnType<typeof vi.fn<(url: string) => void>>;
+  openLink: ReturnType<typeof vi.fn<(url: string) => void>>;
+  downloadFile: ReturnType<typeof vi.fn<(params: { url: string; file_name: string }) => void>>;
+  enableClosingConfirmation: ReturnType<typeof vi.fn>;
+  disableClosingConfirmation: ReturnType<typeof vi.fn>;
   showConfirm: ReturnType<
     typeof vi.fn<(message: string, callback?: (ok: boolean) => void) => void>
   >;
@@ -45,6 +49,10 @@ export function createFakeWebApp(): FakeWebApp {
     isVersionAtLeast: vi.fn<(version: string) => boolean>(() => true),
     onEvent: vi.fn(),
     openTelegramLink: vi.fn<(url: string) => void>(),
+    openLink: vi.fn<(url: string) => void>(),
+    downloadFile: vi.fn<(params: { url: string; file_name: string }) => void>(),
+    enableClosingConfirmation: vi.fn(),
+    disableClosingConfirmation: vi.fn(),
     showConfirm: vi.fn<(message: string, callback?: (ok: boolean) => void) => void>(),
     MainButton: {
       setText: vi.fn(),

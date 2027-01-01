@@ -57,6 +57,10 @@ const deleteSampleUrl = (id: string) => `DELETE /api/v1/w/${TEST_WORKSPACE_ID}/s
 function stubSampleWithProject(status: "active" | "archived", { runs = 200 } = {}) {
   return stubFetch({
     [sampleUrl("s1")]: { status: 200, body: makeSample() },
+    [`GET /api/v1/w/${TEST_WORKSPACE_ID}/files`]: {
+      status: 200,
+      body: { items: [], next_cursor: null },
+    },
     [`GET /api/v1/w/${TEST_WORKSPACE_ID}/samples/s1/runs`]: {
       status: runs,
       body:
