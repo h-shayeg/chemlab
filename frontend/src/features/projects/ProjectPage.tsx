@@ -12,6 +12,7 @@ import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
 import { useMainButton } from "../../telegram/useMainButton";
 import { useSession } from "../auth/hooks";
+import { ReportButton } from "../reports/ReportButton";
 import { SampleList } from "../samples/SampleList";
 import { projectQuery } from "./api";
 
@@ -85,18 +86,21 @@ function ProjectDetail({ ws, projectId, editable }: ProjectDetailProps) {
             <Badge tone="warning">{fa.projects.archived}</Badge>
           ) : null}
         </div>
-        {editable ? (
-          <button
-            type="button"
-            onClick={() => {
-              haptic.tap();
-              void navigate(`/p/${project.id}/edit`);
-            }}
-            className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
-          >
-            {fa.common.edit}
-          </button>
-        ) : null}
+        <div className="flex shrink-0 gap-2">
+          <ReportButton scope="project" scopeId={project.id} />
+          {editable ? (
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                void navigate(`/p/${project.id}/edit`);
+              }}
+              className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
+            >
+              {fa.common.edit}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {project.description ? (

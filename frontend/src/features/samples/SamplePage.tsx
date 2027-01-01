@@ -17,6 +17,7 @@ import { useBackButton } from "../../telegram/useBackButton";
 import { useSession } from "../auth/hooks";
 import { FilesSection } from "../files/FilesSection";
 import { QrSection } from "../qr/QrSection";
+import { ReportButton } from "../reports/ReportButton";
 import { NewRunButton } from "../runs/NewRunButton";
 import { RunList } from "../runs/RunList";
 import { sampleQuery, useDeleteSample } from "./api";
@@ -205,30 +206,33 @@ function SampleDetail({
           <SampleStatusBadge status={sample.status} />
         </div>
         <p className="text-base text-subtitle">{sample.material_name}</p>
-        {editable ? (
-          <div className="flex gap-4">
-            <button
-              type="button"
-              onClick={() => {
-                haptic.tap();
-                void navigate(`/s/${sample.id}/edit`);
-              }}
-              className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
-            >
-              {fa.common.edit}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                haptic.tap();
-                void navigate(`/s/${sample.id}/repeat`);
-              }}
-              className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
-            >
-              {fa.samples.repeat.button}
-            </button>
-          </div>
-        ) : null}
+        <div className="flex gap-4">
+          {editable ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  haptic.tap();
+                  void navigate(`/s/${sample.id}/edit`);
+                }}
+                className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
+              >
+                {fa.common.edit}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  haptic.tap();
+                  void navigate(`/s/${sample.id}/repeat`);
+                }}
+                className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
+              >
+                {fa.samples.repeat.button}
+              </button>
+            </>
+          ) : null}
+          <ReportButton scope="sample" scopeId={sample.id} />
+        </div>
       </div>
 
       <Section title={fa.samples.details}>

@@ -1,10 +1,11 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.reports.models import ReportJob
+from app.modules.storage.models import File
 
 _UNFINISHED = ("queued", "running")
 
@@ -16,6 +17,25 @@ async def get(
 ) -> ReportJob | None:
     stmt = select(ReportJob).where(ReportJob.workspace_id == workspace_id, ReportJob.id == job_id)
     return await session.scalar(stmt)
+
+
+async def list_for_scope(
+    session: AsyncSession, workspace_id: UUID, scope_type: str, scope_id: UUID, limit: int
+) -> list[ReportJob]:
+    """Newest first. A finished report whose file has been deleted is left out."""
+    stmt = (
+        select(ReportJob)
+        .outerjoin(File, File.id == ReportJob.file_id)
+        .where(
+            ReportJob.workspace_id == workspace_id,
+            ReportJob.scope_type == scope_type,
+            ReportJob.scope_id == scope_id,
+            or_(ReportJob.status != "done", File.status == "ready"),
+        )
+        .order_by(ReportJob.created_at.desc(), ReportJob.id.desc())
+        .limit(limit)
+    )
+    return list((await session.scalars(stmt)).all())
 
 
 async def find_unfinished(

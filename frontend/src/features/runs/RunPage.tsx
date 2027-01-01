@@ -17,6 +17,7 @@ import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
 import { useSession } from "../auth/hooks";
 import { FilesSection } from "../files/FilesSection";
+import { ReportButton } from "../reports/ReportButton";
 import { sampleQuery } from "../samples/api";
 import { useTestTypeMap } from "../testTypes/api";
 import { runLineageQuery, runQuery, useDeleteRun } from "./api";
@@ -139,20 +140,27 @@ function RunDetail({
           </div>
           <RunStatusBadge status={run.status} />
         </div>
-        {editable ? (
-          <div className="flex gap-4">
-            <button type="button" onClick={() => open(`/r/${run.id}/edit`)} className={TEXT_BUTTON}>
-              {fa.common.edit}
-            </button>
-            <button
-              type="button"
-              onClick={() => open(`/r/${run.id}/repeat`)}
-              className={TEXT_BUTTON}
-            >
-              {fa.runs.rerun.button}
-            </button>
-          </div>
-        ) : null}
+        <div className="flex gap-4">
+          {editable ? (
+            <>
+              <button
+                type="button"
+                onClick={() => open(`/r/${run.id}/edit`)}
+                className={TEXT_BUTTON}
+              >
+                {fa.common.edit}
+              </button>
+              <button
+                type="button"
+                onClick={() => open(`/r/${run.id}/repeat`)}
+                className={TEXT_BUTTON}
+              >
+                {fa.runs.rerun.button}
+              </button>
+            </>
+          ) : null}
+          <ReportButton scope="run" scopeId={run.id} />
+        </div>
       </div>
 
       <Section title={fa.runs.details}>
