@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 import app.core.dynamic  # noqa: F401
 import app.modules.billing.models  # noqa: F401
 import app.modules.lab.models  # noqa: F401
+import app.modules.reports.models  # noqa: F401
 import app.modules.storage.models  # noqa: F401
 import app.modules.workspaces.models  # noqa: F401
 from app.core.config import get_settings

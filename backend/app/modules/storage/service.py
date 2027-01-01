@@ -250,7 +250,7 @@ async def _get_inbox_row(
     for_update: bool = False,
 ) -> File:
     file = await _get_file(uow, ctx, file_id, for_update=for_update)
-    if file.status != "ready":
+    if file.status != "ready" or file.source == "report":
         raise NotFound("File not found")
     if file.uploaded_by != ctx.user_id:
         ctx.require(Role.admin)
