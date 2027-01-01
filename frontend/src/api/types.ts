@@ -23,3 +23,4 @@ export type TestTypeOut = components["schemas"]["TestTypeOut"];
 export type RunIn = components["schemas"]["RunIn"];
 export type RunPatch = components["schemas"]["RunPatch"];
 export type RunRerunIn = components["schemas"]["RunRerunIn"];
+export type InviteOut = components["schemas"]["InviteOut"];

@@ -7,7 +7,7 @@ from app.core.uow import UowDep
 from app.modules.auth import service
 from app.modules.auth.schemas import AuthOut, GateOut, TelegramAuthIn
 from app.modules.workspaces import service as workspaces_service
-from app.modules.workspaces.schemas import SignInOut
+from app.modules.workspaces.schemas import InviteOut, SignInOut
 
 router = APIRouter(tags=["auth"])
 
@@ -30,6 +30,14 @@ async def get_me(
     uow: UowDep,
 ) -> SignInOut:
     return await workspaces_service.get_me(uow, current_user.user_id)
+
+
+@router.get("/me/invite", response_model=InviteOut)
+async def get_me_invite(
+    current_user: CurrentUserDep,
+    uow: UowDep,
+) -> InviteOut:
+    return await workspaces_service.get_invite(uow, current_user.user_id)
 
 
 @router.get("/me/gate", response_model=GateOut)

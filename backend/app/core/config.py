@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     jwt_secret: str = ""
     jwt_ttl_minutes: int = 60
     telegram_bot_token: str = ""
+    telegram_bot_username: str = ""
     telegram_legacy_bot_tokens: str = ""
     telegram_webhook_secret: str = ""
     webapp_url: str = ""

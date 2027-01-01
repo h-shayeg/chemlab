@@ -71,6 +71,12 @@ class TooManyRequests(DomainError):
     default_message: ClassVar[str] = "Too many requests"
 
 
+class NotConfigured(DomainError):
+    code: ClassVar[str] = "NOT_CONFIGURED"
+    status_code: ClassVar[int] = 503
+    default_message: ClassVar[str] = "This feature is not configured"
+
+
 class UnprocessableEntity(DomainError):
     code = "VALIDATION_ERROR"
     status_code = 422

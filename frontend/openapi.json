@@ -122,6 +122,32 @@
         ]
       }
     },
+    "/api/v1/me/invite": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Get Me Invite",
+        "operationId": "get_me_invite_api_v1_me_invite_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/gate": {
       "get": {
         "tags": [
@@ -1547,6 +1573,24 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InviteOut": {
+        "properties": {
+          "link": {
+            "type": "string",
+            "title": "Link"
+          },
+          "invited_count": {
+            "type": "integer",
+            "title": "Invited Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "link",
+          "invited_count"
+        ],
+        "title": "InviteOut"
       },
       "Page_ProjectOut_": {
         "properties": {
