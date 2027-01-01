@@ -5,10 +5,12 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
+import pytest_asyncio
 from sqlalchemy import func, select, update
 
 from app.core.config import get_settings
 from app.core.context import Role
+from app.modules.billing import entitlements
 from app.modules.storage.models import File
 from app.modules.workspaces.models import Workspace
 
@@ -22,9 +24,20 @@ QUOTA = 1000
 
 
 @pytest.fixture(autouse=True)
-def _small_quota(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(get_settings(), "storage_quota_bytes", QUOTA)
+def _small_max_upload(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(get_settings(), "max_upload_bytes", QUOTA)
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def _small_quota(api: ApiEnv, uow: UnitOfWork) -> None:
+    await _set_quota(uow, api.a_ws_id, QUOTA)
+
+
+async def _set_quota(uow: UnitOfWork, ws_id: UUID, quota: int) -> None:
+    await entitlements.set_override(
+        uow, ws_id, entitlements.STORAGE_QUOTA_BYTES, quota, reason="test"
+    )
+    await uow.commit()
 
 
 def _url(api: ApiEnv, path: str = "", ws_id: UUID | None = None) -> str:
@@ -134,12 +147,12 @@ async def test_pending_upload_holds_its_space_for_an_hour(
 
 
 async def test_confirm_checks_quota_again(
-    api: ApiEnv, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    api: ApiEnv, session: AsyncSession, uow: UnitOfWork
 ) -> None:
     _, sample_id = await _project_and_sample(api)
     file_id = (await _presign(api, sample_id, 600)).json()["file_id"]
     await _put(api, session, file_id, 600)
-    monkeypatch.setattr(get_settings(), "storage_quota_bytes", 500)
+    await _set_quota(uow, api.a_ws_id, 500)
 
     resp = await _confirm(api, file_id)
 

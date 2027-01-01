@@ -27,9 +27,9 @@ from app.bot import file_handlers
 from app.bot import quick_capture as qc
 from app.bot.app import build_dispatcher
 from app.core import queue
-from app.core.config import get_settings
 from app.core.uow import UnitOfWork
 from app.jobs import telegram_files
+from app.modules.billing import entitlements
 from app.modules.storage.models import File as FileRow
 from app.modules.workspaces.models import Workspace
 
@@ -343,9 +343,12 @@ async def test_files_in_groups_are_ignored(room: Chatroom) -> None:
 
 
 async def test_full_workspace_keeps_nothing(
-    room: Chatroom, api: ApiEnv, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    room: Chatroom, api: ApiEnv, session: AsyncSession, uow: UnitOfWork
 ) -> None:
-    monkeypatch.setattr(get_settings(), "storage_quota_bytes", len(CONTENT) - 1)
+    await entitlements.set_override(
+        uow, api.a_ws_id, entitlements.STORAGE_QUOTA_BYTES, len(CONTENT) - 1, reason="test"
+    )
+    await uow.commit()
     await room.send_file()
     await room.run_job()
 

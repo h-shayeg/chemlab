@@ -36,8 +36,6 @@ class Settings(BaseSettings):
     s3_access_key: str = ""
     s3_secret_key: str = ""
     s3_addressing_style: Literal["path", "virtual", "auto"] = "path"
-    # Temporary per-workspace limit until plans arrive (billing).
-    storage_quota_bytes: int = 500 * 1024 * 1024
     max_upload_bytes: int = 500 * 1024 * 1024
 
     @property

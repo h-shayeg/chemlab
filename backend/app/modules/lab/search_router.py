@@ -3,8 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import WorkspaceCtxDep
-from app.core.gate import GateDep
+from app.api.deps import GateDep, WorkspaceCtxDep
 from app.core.pagination import Page
 from app.core.uow import UowDep
 from app.modules.lab import search_service

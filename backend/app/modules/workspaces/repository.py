@@ -131,6 +131,15 @@ async def count_referred(session: AsyncSession, user_id: UUID) -> int:
     return (await session.execute(stmt)).scalar_one()
 
 
+async def list_ids_for_telegram(session: AsyncSession, telegram_id: int) -> list[UUID]:
+    stmt = (
+        select(WorkspaceMember.workspace_id)
+        .join(User, User.id == WorkspaceMember.user_id)
+        .where(User.telegram_id == telegram_id)
+    )
+    return list((await session.execute(stmt)).scalars())
+
+
 async def lock_storage_used(session: AsyncSession, workspace_id: UUID) -> int:
     stmt = (
         select(Workspace.storage_used_bytes)

@@ -99,6 +99,10 @@ async def list_workspaces(uow: UnitOfWork, user_id: UUID) -> list[WorkspaceOut]:
     return [WorkspaceOut(id=ws.id, name=ws.name, kind=ws.kind, role=role) for ws, role in rows]
 
 
+async def list_workspace_ids(uow: UnitOfWork, telegram_id: int) -> list[UUID]:
+    return await repository.list_ids_for_telegram(uow.session, telegram_id)
+
+
 async def lock_storage_used(uow: UnitOfWork, workspace_id: UUID) -> int:
     """Bytes in use, locking the workspace row until the transaction ends."""
     return await repository.lock_storage_used(uow.session, workspace_id)

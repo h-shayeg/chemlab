@@ -22,6 +22,7 @@ from app.modules.storage.provider import (
 from app.modules.workspaces import service as workspaces_service
 from app.modules.workspaces.models import WorkspaceMember
 from app.modules.workspaces.schemas import TelegramUserIn
+from tests.fakes import FakeRedis
 
 
 async def _noop_hit(key: str, limit: int, window_seconds: int = 60) -> None:
@@ -94,6 +95,8 @@ async def api(
 ) -> AsyncIterator[ApiEnv]:
     monkeypatch.setattr("app.core.ratelimit.hit", _noop_hit)
     monkeypatch.setattr(get_settings(), "required_channel_id", "")
+    fake_redis = FakeRedis()
+    monkeypatch.setattr("app.core.cache.get_redis", lambda: fake_redis)
 
     a_sign_in = await workspaces_service.sign_in(
         uow,

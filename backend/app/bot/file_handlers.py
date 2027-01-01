@@ -12,12 +12,13 @@ from aiogram.types import (
 
 from app.bot import quick_capture as qc
 from app.bot.keyboards import start_keyboard
-from app.core import gate, queue, ratelimit
+from app.core import queue, ratelimit
 from app.core.config import get_settings
 from app.core.context import WorkspaceCtx
 from app.core.errors import Conflict, DomainError, Forbidden, NotFound, TooManyRequests
 from app.core.logging import get_logger
 from app.core.uow import UnitOfWork, uow
+from app.modules.billing import access
 from app.modules.lab import run_service, sample_service
 from app.modules.storage import service as storage_service
 from app.modules.workspaces import service as workspaces_service
@@ -67,6 +68,11 @@ def _describe(message: Message) -> tuple[str, str, str, int | None] | None:
     return media.file_id, name, mime, media.file_size
 
 
+async def _passes_gate(telegram_id: int) -> bool:
+    async with uow() as unit:
+        return await access.passes_gate(unit, telegram_id)
+
+
 async def handle_file(message: Message) -> None:
     sender = message.from_user
     described = _describe(message)
@@ -75,7 +81,7 @@ async def handle_file(message: Message) -> None:
     file_id, name, mime, size = described
 
     settings = get_settings()
-    if not await gate.is_member(sender.id):
+    if not await _passes_gate(sender.id):
         await message.reply(qc.JOIN_TEXT.format(url=settings.channel_url).strip())
         return
     if size is not None and size > qc.MAX_BOT_FILE_BYTES:
@@ -169,7 +175,7 @@ async def handle_choice(query: CallbackQuery) -> None:
     if choice is None:
         await query.answer()
         return
-    if not await gate.is_member(query.from_user.id):
+    if not await _passes_gate(query.from_user.id):
         url = get_settings().channel_url
         await query.answer(qc.JOIN_TEXT.format(url=url).strip()[:200], show_alert=True)
         return

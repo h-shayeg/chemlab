@@ -4,8 +4,8 @@ import pytest
 from fastapi import APIRouter, FastAPI
 from httpx import ASGITransport, AsyncClient
 
+from app.api.deps import GateDep
 from app.core.config import get_settings
-from app.core.gate import GateDep
 from app.core.security import create_access_token
 from app.main import create_app
 from tests.fakes import FakeRedis, FakeTelegram
@@ -35,7 +35,11 @@ def gate_env(monkeypatch: pytest.MonkeyPatch) -> tuple[FakeRedis, FakeTelegram]:
     async def _noop_hit(*_args: object, **_kwargs: object) -> None:
         return None
 
+    async def _not_exempt(*_args: object, **_kwargs: object) -> bool:
+        return False
+
     monkeypatch.setattr("app.core.ratelimit.hit", _noop_hit)
+    monkeypatch.setattr("app.modules.billing.access.is_gate_exempt", _not_exempt)
     monkeypatch.setattr("app.core.gate.get_redis", lambda: fake_redis)
     monkeypatch.setattr("app.core.gate.get_telegram", lambda: fake_telegram)
     return fake_redis, fake_telegram

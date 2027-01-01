@@ -11,6 +11,7 @@ from app.core.errors import BadRequest, Conflict, NotFound, QuotaExceeded, Unpro
 from app.core.ids import new_id
 from app.core.pagination import Page, clamp_limit, decode_cursor, encode_cursor
 from app.core.uow import UnitOfWork
+from app.modules.billing import entitlements
 from app.modules.lab import run_service, sample_service
 from app.modules.lab import service as project_service
 from app.modules.storage import repository, tasks
@@ -49,6 +50,11 @@ def _quota_exceeded(used: int, quota: int) -> QuotaExceeded:
         "Not enough storage space",
         extra={"used_bytes": used, "quota_bytes": quota},
     )
+
+
+async def _quota(uow: UnitOfWork, ctx: WorkspaceCtx) -> int:
+    ent = await entitlements.load(uow, ctx.workspace_id)
+    return ent.get_int(entitlements.STORAGE_QUOTA_BYTES)
 
 
 async def _get_file(
@@ -111,7 +117,7 @@ async def presign(
     # The workspace lock keeps two parallel requests from both taking the last free space.
     used = await workspaces_service.lock_storage_used(uow, ctx.workspace_id)
     reserved = await repository.pending_bytes(uow.session, ctx.workspace_id, PENDING_RESERVATION)
-    quota = settings.storage_quota_bytes
+    quota = await _quota(uow, ctx)
     if used + reserved + data.size_bytes > quota:
         raise _quota_exceeded(used, quota)
 
@@ -164,7 +170,7 @@ async def confirm(
     if info.size != file.size_bytes:
         await storage.delete(file.storage_key)
         raise Conflict("Uploaded size does not match")
-    quota = get_settings().storage_quota_bytes
+    quota = await _quota(uow, ctx)
     if not await workspaces_service.add_storage_used(uow, ctx.workspace_id, info.size, quota):
         await storage.delete(file.storage_key)
         used = await workspaces_service.lock_storage_used(uow, ctx.workspace_id)
@@ -205,7 +211,7 @@ async def ingest_bot_file(
             raise FileDeleted()
         return FileOut.model_validate(existing)
 
-    quota = get_settings().storage_quota_bytes
+    quota = await _quota(uow, ctx)
     reserved = await repository.pending_bytes(uow.session, ctx.workspace_id, PENDING_RESERVATION)
     if used + reserved + size > quota:
         raise _quota_exceeded(used, quota)

@@ -30,6 +30,10 @@ class FakeRedis:
         self.ttls[key] = ex
         return True
 
+    async def delete(self, key: str) -> int:
+        self._check_fail()
+        return 0 if self.data.pop(key, None) is None else 1
+
     async def incr(self, key: str) -> int:
         self._check_fail()
         current = int(self.data.get(key, "0")) + 1

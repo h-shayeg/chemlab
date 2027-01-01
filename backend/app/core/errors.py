@@ -59,6 +59,12 @@ class QuotaExceeded(DomainError):
     default_message: ClassVar[str] = "Plan limit reached"
 
 
+class FeatureNotAvailable(DomainError):
+    code: ClassVar[str] = "FEATURE_NOT_AVAILABLE"
+    status_code: ClassVar[int] = 403
+    default_message: ClassVar[str] = "Not included in your plan"
+
+
 class GateRequired(DomainError):
     code: ClassVar[str] = "GATE_REQUIRED"
     status_code: ClassVar[int] = 403
