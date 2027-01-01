@@ -10,7 +10,7 @@
 - **دامنه:** یک رکورد از نوع `A` بساز که به IP سرور اشاره کنه.
 - **ربات:** با [BotFather](https://t.me/BotFather) بساز. توکنش رو فقط روی سرور وارد کن.
 
-توی دستورهای زیر، به‌جای `SERVER_IP` آدرس IP سرورت رو بذار.
+توی دستورهای زیر، به‌جای `SERVER_IP` آدرس IP سرورت رو بذار. به‌جای `WINDOWS_USER` هم اسم کاربری ویندوزت رو بذار.
 
 ## نصب بار اول
 
@@ -20,25 +20,19 @@
 ssh root@SERVER_IP
 ```
 
-**۲. ساختن کلید خوندن کد** (از این‌جا به بعد همه‌چیز روی سروره):
+**۲. نصب git** (از این‌جا به بعد همه‌چیز روی سروره):
 
 ```bash
 apt-get update && apt-get install -y git
-ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
-cat ~/.ssh/id_ed25519.pub
 ```
-
-خطی که چاپ شد رو کپی کن و [این‌جا](https://github.com/h-shayeg/chemlab/settings/keys/new) اضافه کن. تیک `Allow write access` رو **نزن**.
 
 **۳. گرفتن کد و آماده کردن سرور:**
 
 ```bash
-git clone git@github.com:h-shayeg/chemlab.git /srv/chemlab
+git clone https://github.com/h-shayeg/chemlab.git /srv/chemlab
 cd /srv/chemlab
 bash infra/scripts/server-init.sh
 ```
-
-اگه پرسید `Are you sure you want to continue connecting`، بنویس `yes`.
 
 **۴. کلید پشتیبان (خیلی مهم):** آخر مرحله‌ی قبل دو دستور چاپ می‌شه. دستور اول کلید رو نشون می‌ده. کل متنش رو توی یک برنامه‌ی نگه‌داری رمز ذخیره کن، بعد دستور دوم رو بزن تا از سرور پاک بشه. **بدون این کلید، پشتیبان‌ها باز نمی‌شن.**
 
@@ -90,7 +84,7 @@ bash infra/scripts/deploy.sh --no-pull
 
 ## فایل‌ها
 
-فایل‌های آپلودی پیش‌فرض روی همین سرور و توی سرویس `storage` (برنامه‌ی SeaweedFS) نگه داشته می‌شن. کلیدهاش رو `init-env.sh` خودش می‌سازه و کار دیگه‌ای لازم نیست. هر فضای کاری توی پلن رایگان ۵۰۰ مگابایت جا داره (عددش توی دیتابیسه، جدول `plan_features`)، پس حواست به دیسک سرور باشه.
+فایل‌های آپلودی پیش‌فرض روی همین سرور و توی سرویس `storage` (برنامه‌ی SeaweedFS) نگه داشته می‌شن. کلیدهاش رو `init-env.sh` خودش می‌سازه و کار دیگه‌ای لازم نیست. هر فضای کاری پیش‌فرض ۵۰۰ مگابایت جا داره (از پنل مدیریت عوض می‌شه)، پس حواست به دیسک سرور باشه.
 
 اگه بعداً خواستی فایل‌ها روی سرویس بیرونی مثل آروان یا R2 باشن، این‌ها رو توی `.env` عوض کن: `S3_ENDPOINT_URL`، `S3_REGION`، `S3_BUCKET`، `S3_ACCESS_KEY`، `S3_SECRET_KEY`. باکت باید خصوصی باشه و توی تنظیم CORS اون، دامنه‌ی خودت با متدهای `PUT`، `GET`، `HEAD` و هدر `Content-Type` مجاز باشه. فایل‌های قبلی خودشون منتقل نمی‌شن.
 
@@ -109,7 +103,7 @@ bash infra/scripts/deploy.sh --no-pull
 **این پشتیبان‌ها روی همون سرورن.** اگه سرور از دست بره، اون‌ها هم می‌رن. برای همین هفته‌ای یک بار یک نسخه روی کامپیوترت بیار (توی WSL). دفعه‌های بعد فقط چیزهای تازه کپی می‌شن:
 
 ```bash
-rsync -rt root@SERVER_IP:/srv/backups/ /mnt/c/Users/Lenovo/Downloads/chemlab-backups/
+rsync -rt root@SERVER_IP:/srv/backups/ /mnt/c/Users/WINDOWS_USER/Downloads/chemlab-backups/
 ```
 
 ## بازیابی
@@ -148,7 +142,7 @@ rm /root/restore.key
 روی سرور جدید مرحله‌های ۱ تا ۶ نصب رو انجام بده. بعد نسخه‌ی روی کامپیوترت رو برگردون روی سرور (توی WSL):
 
 ```bash
-rsync -rt /mnt/c/Users/Lenovo/Downloads/chemlab-backups/ root@SERVER_IP:/srv/backups/
+rsync -rt /mnt/c/Users/WINDOWS_USER/Downloads/chemlab-backups/ root@SERVER_IP:/srv/backups/
 ```
 
 حالا کلید **قدیمی** رو طبق بالا توی `/root/restore.key` بذار و جدیدترین پشتیبان رو با `--replace` برگردون. کلید جدیدی که سرور تازه ساخته رو هم ذخیره کن. پشتیبان‌های بعدی با کلید جدید ساخته می‌شن.
