@@ -14,6 +14,7 @@ from app.core.context import Role
 from app.core.security import create_access_token
 from app.core.uow import UnitOfWork, get_uow
 from app.main import create_app
+from app.modules.storage.provider import InMemoryStorageProvider, get_storage
 from app.modules.workspaces import service as workspaces_service
 from app.modules.workspaces.models import WorkspaceMember
 from app.modules.workspaces.schemas import TelegramUserIn
@@ -32,6 +33,7 @@ class ApiEnv:
     b_user_id: UUID
     b_ws_id: UUID
     b_headers: dict[str, str]
+    storage: InMemoryStorageProvider
     _session: AsyncSession
 
     async def add_member(self, ws_id: UUID, user_id: UUID, role: Role) -> None:
@@ -106,6 +108,8 @@ async def api(
         yield uow
 
     app.dependency_overrides[get_uow] = _override_get_uow
+    storage = InMemoryStorageProvider()
+    app.dependency_overrides[get_storage] = lambda: storage
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield ApiEnv(
@@ -116,6 +120,7 @@ async def api(
             b_user_id=b_sign_in.user.id,
             b_ws_id=b_sign_in.workspaces[0].id,
             b_headers={"Authorization": f"Bearer {token_b}"},
+            storage=storage,
             _session=session,
         )
 

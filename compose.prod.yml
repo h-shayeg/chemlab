@@ -21,6 +21,13 @@ services:
     mem_limit: 256m
     logging: *logging
 
+  storage:
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    mem_limit: 512m
+    logging: *logging
+
   migrate:
     build: ./backend
     command: ["alembic", "upgrade", "head"]
@@ -35,7 +42,10 @@ services:
 
   api:
     env_file: [.env]
-    environment: *database-env
+    environment:
+      <<: *database-env
+      # By default browsers reach the bundled store through Caddy on our own domain.
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-${S3_ENDPOINT_URL:-https://${DOMAIN:-localhost}}}
     depends_on:
       migrate:
         condition: service_completed_successfully

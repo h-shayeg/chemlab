@@ -27,6 +27,18 @@ class Settings(BaseSettings):
     rate_limit_user_per_min: int = 120
     required_channel_id: str = ""
     channel_url: str = ""
+    # Any S3-compatible store. Empty access key = file features answer 503.
+    s3_endpoint_url: str = ""
+    # Address the browser uses for presigned URLs; empty = same as s3_endpoint_url.
+    s3_public_endpoint_url: str = ""
+    s3_region: str = "us-east-1"
+    s3_bucket: str = "chemlab-files"
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
+    s3_addressing_style: Literal["path", "virtual", "auto"] = "path"
+    # Temporary per-workspace limit until plans arrive (billing).
+    storage_quota_bytes: int = 500 * 1024 * 1024
+    max_upload_bytes: int = 500 * 1024 * 1024
 
     @property
     def bot_tokens(self) -> list[str]:

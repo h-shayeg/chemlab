@@ -90,3 +90,16 @@ async def load_ctx(uow: UnitOfWork, workspace_id: UUID, user_id: UUID) -> Worksp
 async def list_workspaces(uow: UnitOfWork, user_id: UUID) -> list[WorkspaceOut]:
     rows = await repository.list_for_user(uow.session, user_id)
     return [WorkspaceOut(id=ws.id, name=ws.name, kind=ws.kind, role=role) for ws, role in rows]
+
+
+async def lock_storage_used(uow: UnitOfWork, workspace_id: UUID) -> int:
+    """Bytes in use, locking the workspace row until the transaction ends."""
+    return await repository.lock_storage_used(uow.session, workspace_id)
+
+
+async def add_storage_used(uow: UnitOfWork, workspace_id: UUID, size: int, quota: int) -> bool:
+    return await repository.add_storage_used(uow.session, workspace_id, size, quota)
+
+
+async def release_storage_used(uow: UnitOfWork, workspace_id: UUID, size: int) -> None:
+    await repository.release_storage_used(uow.session, workspace_id, size)

@@ -14,6 +14,12 @@
 		reverse_proxy bot:8080
 	}
 
+	# Presigned upload and download URLs. Same origin, so no CORS is needed; the
+	# signature covers the host header, which reverse_proxy passes through.
+	handle /{$S3_BUCKET:chemlab-files}/* {
+		reverse_proxy storage:8333
+	}
+
 	# The Mini App build is only in the production image; dev uses the Vite server.
 	# No X-Frame-Options: Telegram Web opens the Mini App in an iframe.
 	handle /assets/* {

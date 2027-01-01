@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -129,3 +129,35 @@ async def get_user(session: AsyncSession, user_id: UUID) -> User | None:
 async def count_referred(session: AsyncSession, user_id: UUID) -> int:
     stmt = select(func.count()).select_from(User).where(User.referred_by_user_id == user_id)
     return (await session.execute(stmt)).scalar_one()
+
+
+async def lock_storage_used(session: AsyncSession, workspace_id: UUID) -> int:
+    stmt = (
+        select(Workspace.storage_used_bytes)
+        .where(Workspace.id == workspace_id)
+        # NO KEY UPDATE: rows that only reference the workspace are not blocked.
+        .with_for_update(key_share=True)
+    )
+    return (await session.execute(stmt)).scalar_one()
+
+
+async def add_storage_used(
+    session: AsyncSession, workspace_id: UUID, size: int, quota: int
+) -> bool:
+    """Atomically count `size` more bytes; False when that would pass the quota."""
+    stmt = (
+        update(Workspace)
+        .where(Workspace.id == workspace_id, Workspace.storage_used_bytes + size <= quota)
+        .values(storage_used_bytes=Workspace.storage_used_bytes + size)
+        .returning(Workspace.id)
+    )
+    return (await session.execute(stmt)).first() is not None
+
+
+async def release_storage_used(session: AsyncSession, workspace_id: UUID, size: int) -> None:
+    stmt = (
+        update(Workspace)
+        .where(Workspace.id == workspace_id)
+        .values(storage_used_bytes=func.greatest(Workspace.storage_used_bytes - size, 0))
+    )
+    await session.execute(stmt)
