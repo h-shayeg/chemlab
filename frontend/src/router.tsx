@@ -132,6 +132,25 @@ export function createRoutes(): RouteObject[] {
           },
         },
         {
+          path: "/admin",
+          lazy: {
+            Component: async () => (await import("./features/admin/AdminPage")).AdminPage,
+          },
+        },
+        {
+          path: "/admin/users/:userId",
+          lazy: {
+            Component: async () => (await import("./features/admin/AdminUserPage")).AdminUserPage,
+          },
+        },
+        {
+          path: "/admin/settings",
+          lazy: {
+            Component: async () =>
+              (await import("./features/admin/AdminSettingsPage")).AdminSettingsPage,
+          },
+        },
+        {
           path: "/qr/:token",
           lazy: {
             Component: async () => (await import("./features/qr/QrOpenPage")).QrOpenPage,

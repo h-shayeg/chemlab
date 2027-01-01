@@ -12,6 +12,7 @@ from app.core.logging import configure_logging, request_context
 from app.core.queue import close_queue
 from app.core.redis import get_redis
 from app.core.telegram import close_telegram
+from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.lab.qr_router import label_router, qr_router
 from app.modules.lab.router import router as projects_router
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(teams_router, prefix="/api/v1")
+    app.include_router(admin_router, prefix="/api/v1")
     app.include_router(projects_router, prefix="/api/v1")
     app.include_router(samples_router, prefix="/api/v1")
     app.include_router(test_types_router, prefix="/api/v1")

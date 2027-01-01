@@ -1,19 +1,12 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { type FetchResult, unwrap } from "../../api/errors";
+import { unwrap, unwrapEmpty } from "../../api/errors";
 import type { AssignableRole } from "../../api/types";
 
 export const teamKeys = {
   members: (ws: string) => ["team", ws, "members"] as const,
   invites: (ws: string) => ["team", ws, "invites"] as const,
 };
-
-/** For answers with no body (204): throws the server's error, otherwise nothing. */
-function done(result: FetchResult<unknown>): void {
-  if (result.error !== undefined || !result.response.ok) {
-    unwrap(result);
-  }
-}
 
 export function membersQuery(ws: string) {
   return queryOptions({
@@ -41,7 +34,7 @@ export function useChangeRole(ws: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: AssignableRole }) =>
-      done(
+      unwrapEmpty(
         await api.PATCH("/w/{ws}/members/{user_id}", {
           params: { path: { ws, user_id: userId } },
           body: { role },
@@ -56,7 +49,7 @@ export function useRemoveMember(ws: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (userId: string) =>
-      done(
+      unwrapEmpty(
         await api.DELETE("/w/{ws}/members/{user_id}", {
           params: { path: { ws, user_id: userId } },
         }),
@@ -78,7 +71,7 @@ export function useRevokeInvite(ws: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (inviteId: string) =>
-      done(
+      unwrapEmpty(
         await api.DELETE("/w/{ws}/invites/{invite_id}", {
           params: { path: { ws, invite_id: inviteId } },
         }),

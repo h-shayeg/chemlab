@@ -25,6 +25,10 @@ elif [ -n "$channel" ]; then
   read -rp "Invite link of that channel: " channel_url
 fi
 
+read -rp "Your numeric Telegram id, for the admin panel (empty = no admin): " admin_ids
+admin_ids="${admin_ids// /}"
+[[ "$admin_ids" =~ ^([0-9]+(,[0-9]+)*)?$ ]] || die "use digits only (several ids: comma between them)"
+
 jwt_secret="$(openssl rand -hex 32)"
 webhook_secret="$(openssl rand -hex 32)"
 db_password="$(openssl rand -hex 24)"
@@ -46,5 +50,6 @@ S3_ACCESS_KEY=$s3_access_key
 S3_SECRET_KEY=$s3_secret_key
 REQUIRED_CHANNEL_ID=$channel
 CHANNEL_URL=$channel_url
+ADMIN_TELEGRAM_IDS=$admin_ids
 ENV
 echo "Saved $ROOT/.env"

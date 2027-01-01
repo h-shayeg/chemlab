@@ -58,6 +58,10 @@ async function dropOtherAccounts(ownKey: string): Promise<void> {
 
 export function shouldSave(query: Query): boolean {
   const [scope, kind] = query.queryKey;
+  // Other people's accounts have no business being stored on a phone.
+  if (scope === "admin") {
+    return false;
+  }
   // Search results pile up, the invite count goes stale, these links expire within minutes
   // and a team invite's key holds its token.
   if (

@@ -48,6 +48,7 @@ export function ProjectsPage() {
       workspaceName={workspace.name}
       isTeam={workspace.kind === "team"}
       displayName={displayName}
+      isAdmin={user.is_platform_admin}
       role={workspace.role}
     />
   );
@@ -58,10 +59,18 @@ interface ProjectsListProps {
   workspaceName: string;
   isTeam: boolean;
   displayName: string;
+  isAdmin: boolean;
   role: Role;
 }
 
-function ProjectsList({ ws, workspaceName, isTeam, displayName, role }: ProjectsListProps) {
+function ProjectsList({
+  ws,
+  workspaceName,
+  isTeam,
+  displayName,
+  isAdmin,
+  role,
+}: ProjectsListProps) {
   const { refreshWorkspaces } = useSession();
   const [status, setStatus] = useState<ProjectStatus>("active");
   const navigate = useNavigate();
@@ -128,6 +137,18 @@ function ProjectsList({ ws, workspaceName, isTeam, displayName, role }: Projects
               ▾
             </span>
           </button>
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                void navigate("/admin");
+              }}
+              className={`ms-auto shrink-0 ${HEADER_LINK}`}
+            >
+              {fa.admin.open}
+            </button>
+          ) : null}
           {isTeam ? (
             <button
               type="button"

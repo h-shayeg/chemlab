@@ -168,3 +168,9 @@ class TestTypeOut(BaseModel):
     metadata_schema: dict[str, Any]
     schema_version: int
     sort_order: int
+
+
+class RecordTotals(BaseModel):
+    projects: int
+    samples: int
+    runs: int
