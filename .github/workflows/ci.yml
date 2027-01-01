@@ -29,5 +29,8 @@ jobs:
         with:
           node-version: 26
 
+      - name: Install the PDF libraries
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+
       - name: Run checks
         run: make check

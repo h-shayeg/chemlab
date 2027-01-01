@@ -68,10 +68,10 @@ class Lab:
         run_id: str = (await self.post("/runs", body))["id"]
         return run_id
 
-    async def ask(self, scope_id: str, scope_type: str = "project") -> Any:
+    async def ask(self, scope_id: str, scope_type: str = "project", fmt: str = "docx") -> Any:
         resp = await self.api.client.post(
             self.url("/reports"),
-            json={"scope_type": scope_type, "scope_id": scope_id},
+            json={"scope_type": scope_type, "scope_id": scope_id, "format": fmt},
             headers=self.api.a_headers,
         )
         await self.uow.commit()  # runs what was left for after the commit
@@ -80,6 +80,14 @@ class Lab:
     async def report(self, report_id: str) -> Any:
         resp = await self.api.client.get(
             self.url(f"/reports/{report_id}"), headers=self.api.a_headers
+        )
+        assert resp.status_code == 200, resp.text
+        return resp.json()
+
+    async def listed(self, scope_id: str, scope_type: str = "project") -> Any:
+        resp = await self.api.client.get(
+            self.url(f"/reports?scope_type={scope_type}&scope_id={scope_id}"),
+            headers=self.api.a_headers,
         )
         assert resp.status_code == 200, resp.text
         return resp.json()
@@ -277,3 +285,40 @@ async def test_sweep_requeues_waiting_jobs_and_fails_dead_ones(lab: Lab) -> None
     assert lab.queued == [UUID(waiting)]
     failed = await lab.report(dead)
     assert (failed["status"], failed["error"]) == ("failed", "timeout")
+
+
+async def test_pdf_report_is_built_listed_and_dropped_once_deleted(lab: Lab) -> None:
+    project_id = await lab.project()
+    sample_id = await lab.sample(project_id, "اکسید مس")
+    word = (await lab.ask(sample_id, "sample")).json()
+    job = (await lab.ask(sample_id, "sample", "pdf")).json()
+    # The two formats are separate jobs.
+    assert job["id"] != word["id"]
+
+    await lab.build(job["id"])
+
+    done = await lab.report(job["id"])
+    assert (done["status"], done["format"]) == ("done", "pdf")
+    file = await lab.session.get(File, UUID(done["file_id"]))
+    assert file is not None
+    assert file.mime_type == "application/pdf"
+    assert file.original_name.endswith(".pdf")
+    assert file.storage_key.endswith("/report.pdf")
+    assert lab.api.storage.objects[file.storage_key].startswith(b"%PDF")
+
+    assert [r["id"] for r in await lab.listed(sample_id, "sample")] == [job["id"], word["id"]]
+    assert await lab.listed(project_id) == []
+
+    resp = await lab.api.client.delete(
+        lab.url(f"/files/{done['file_id']}"), headers=lab.api.a_headers
+    )
+    assert resp.status_code == 204, resp.text
+    assert [r["id"] for r in await lab.listed(sample_id, "sample")] == [word["id"]]
+
+
+async def test_listing_reports_of_an_unknown_thing_is_not_found(lab: Lab) -> None:
+    resp = await lab.api.client.get(
+        lab.url(f"/reports?scope_type=project&scope_id={UUID(int=1)}"),
+        headers=lab.api.a_headers,
+    )
+    assert resp.status_code == 404

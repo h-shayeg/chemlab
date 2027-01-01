@@ -14,6 +14,7 @@ from app.modules.workspaces import service as workspaces_service
 
 MAX_UNFINISHED = 3
 DOWNLOAD_URL_SECONDS = 300
+LIST_LIMIT = 10
 
 
 async def create(uow: UnitOfWork, ctx: WorkspaceCtx, data: ReportIn) -> ReportOut:
@@ -45,6 +46,17 @@ async def create(uow: UnitOfWork, ctx: WorkspaceCtx, data: ReportIn) -> ReportOu
     await uow.session.refresh(job)
     uow.after_commit(partial(tasks.enqueue_report, job.id))
     return ReportOut.model_validate(job)
+
+
+async def list_for_scope(
+    uow: UnitOfWork, ctx: WorkspaceCtx, scope_type: str, scope_id: UUID
+) -> list[ReportOut]:
+    """The latest reports of one thing. Download links come from the files API."""
+    await collect.find_scope(uow, ctx, scope_type, scope_id)
+    jobs = await repository.list_for_scope(
+        uow.session, ctx.workspace_id, scope_type, scope_id, LIST_LIMIT
+    )
+    return [ReportOut.model_validate(job) for job in jobs]
 
 
 async def get(

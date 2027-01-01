@@ -6,8 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 ReportScope = Literal["project", "sample", "run"]
 ReportStatus = Literal["queued", "running", "done", "failed"]
-# PDF joins this list when it can be produced.
-ReportFormat = Literal["docx"]
+ReportFormat = Literal["docx", "pdf"]
 
 
 class ReportIn(BaseModel):
@@ -30,5 +29,6 @@ class ReportOut(BaseModel):
     error: str | None
     file_id: UUID | None
     download_url: str | None = None
+    created_by: UUID
     created_at: datetime
     finished_at: datetime | None

@@ -460,7 +460,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Reports */
+        get: operations["list_reports_api_v1_w__ws__reports_get"];
         put?: never;
         /** Create Report */
         post: operations["create_report_api_v1_w__ws__reports_post"];
@@ -851,9 +852,9 @@ export interface components {
             /**
              * Format
              * @default docx
-             * @constant
+             * @enum {string}
              */
-            format: "docx";
+            format: "docx" | "pdf";
         };
         /** ReportOut */
         ReportOut: {
@@ -874,9 +875,9 @@ export interface components {
             scope_id: string;
             /**
              * Format
-             * @constant
+             * @enum {string}
              */
-            format: "docx";
+            format: "docx" | "pdf";
             /**
              * Status
              * @enum {string}
@@ -888,6 +889,11 @@ export interface components {
             file_id: string | null;
             /** Download Url */
             download_url?: string | null;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
             /**
              * Created At
              * Format: date-time
@@ -2380,6 +2386,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_FileOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_api_v1_w__ws__reports_get: {
+        parameters: {
+            query: {
+                scope_type: "project" | "sample" | "run";
+                scope_id: string;
+            };
+            header?: never;
+            path: {
+                ws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"][];
                 };
             };
             /** @description Validation Error */
