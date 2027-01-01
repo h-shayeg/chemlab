@@ -4,13 +4,17 @@ from typing import Any, ClassVar
 
 from aiogram import Bot
 from arq.connections import RedisSettings
+from arq.cron import CronJob, cron
 from arq.worker import Function, func
 
 from app.core.config import get_settings
 from app.core.db import get_engine
 from app.core.logging import configure_logging, get_logger
+from app.core.queue import close_queue
+from app.jobs import file_processing
 from app.jobs.telegram_files import MAX_TRIES, ingest_telegram_file
 from app.modules.storage.provider import close_storage
+from app.modules.storage.tasks import PROCESS_JOB
 
 
 async def startup(ctx: dict[str, Any]) -> None:
@@ -28,12 +32,28 @@ async def shutdown(ctx: dict[str, Any]) -> None:
     if "bot" in ctx:
         await ctx["bot"].session.close()
     await close_storage()
+    await close_queue()
     await get_engine().dispose()
 
 
 class WorkerSettings:
     functions: ClassVar[list[Function]] = [
-        func(ingest_telegram_file, name="ingest_telegram_file", max_tries=MAX_TRIES)
+        func(ingest_telegram_file, name="ingest_telegram_file", max_tries=MAX_TRIES),
+        func(
+            file_processing.post_process_file,
+            name=PROCESS_JOB,
+            max_tries=file_processing.MAX_TRIES,
+            # Reading a 500 MB file takes a while.
+            timeout=600,
+            # A kept result would stop the hourly job from queueing the file again.
+            keep_result=0,
+        ),
+    ]
+    # Times are UTC. The nightly purge runs after the 23:30 backup.
+    cron_jobs: ClassVar[list[CronJob]] = [
+        cron(file_processing.purge_abandoned_uploads, minute=10, timeout=600),
+        cron(file_processing.requeue_unprocessed, minute=25),
+        cron(file_processing.purge_deleted_files, hour=0, minute=45, timeout=1800),
     ]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     on_startup = startup

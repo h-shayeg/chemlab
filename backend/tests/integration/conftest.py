@@ -14,7 +14,11 @@ from app.core.context import Role
 from app.core.security import create_access_token
 from app.core.uow import UnitOfWork, get_uow
 from app.main import create_app
-from app.modules.storage.provider import InMemoryStorageProvider, get_storage
+from app.modules.storage.provider import (
+    InMemoryStorageProvider,
+    get_optional_storage,
+    get_storage,
+)
 from app.modules.workspaces import service as workspaces_service
 from app.modules.workspaces.models import WorkspaceMember
 from app.modules.workspaces.schemas import TelegramUserIn
@@ -110,6 +114,7 @@ async def api(
     app.dependency_overrides[get_uow] = _override_get_uow
     storage = InMemoryStorageProvider()
     app.dependency_overrides[get_storage] = lambda: storage
+    app.dependency_overrides[get_optional_storage] = lambda: storage
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield ApiEnv(

@@ -20,3 +20,4 @@ dist/
 patches/
 node_modules/
 frontend/dist/
+dump.rdb

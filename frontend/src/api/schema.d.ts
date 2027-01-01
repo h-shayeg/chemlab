@@ -601,6 +601,8 @@ export interface components {
             created_at: string;
             /** Confirmed At */
             confirmed_at: string | null;
+            /** Thumbnail Url */
+            thumbnail_url?: string | null;
         };
         /** GateOut */
         GateOut: {

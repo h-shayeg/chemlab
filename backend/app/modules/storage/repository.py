@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import ColumnElement, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.storage.models import File
@@ -91,3 +91,71 @@ async def get_by_key(session: AsyncSession, workspace_id: UUID, storage_key: str
     """Also finds deleted rows: a key is never used twice."""
     stmt = select(File).where(File.workspace_id == workspace_id, File.storage_key == storage_key)
     return await session.scalar(stmt)
+
+
+# The queries below serve the background jobs, which work across every workspace.
+
+
+async def get_any(session: AsyncSession, file_id: UUID, *, for_update: bool = False) -> File | None:
+    """Also finds deleted rows."""
+    stmt = select(File).where(File.id == file_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await session.scalar(stmt)
+
+
+def _abandoned(before: datetime) -> tuple[ColumnElement[bool], ...]:
+    """Uploads never confirmed. A confirmed file can never match."""
+    return (
+        File.status.in_(("pending", "failed")),
+        File.confirmed_at.is_(None),
+        File.purged_at.is_(None),
+        File.created_at < before,
+    )
+
+
+def _expired(before: datetime) -> tuple[ColumnElement[bool], ...]:
+    """Files deleted by a user long enough ago. A file still in use can never match."""
+    return (
+        File.status == "deleted",
+        File.deleted_at.is_not(None),
+        File.purged_at.is_(None),
+        File.deleted_at < before,
+    )
+
+
+async def abandoned_ids(session: AsyncSession, before: datetime, limit: int) -> list[UUID]:
+    stmt = select(File.id).where(*_abandoned(before)).order_by(File.created_at).limit(limit)
+    return list((await session.scalars(stmt)).all())
+
+
+async def lock_abandoned(session: AsyncSession, file_id: UUID, before: datetime) -> File | None:
+    """None when the row changed since it was listed, or someone else holds it."""
+    stmt = select(File).where(File.id == file_id, *_abandoned(before))
+    return await session.scalar(stmt.with_for_update(skip_locked=True))
+
+
+async def expired_ids(session: AsyncSession, before: datetime, limit: int) -> list[UUID]:
+    stmt = select(File.id).where(*_expired(before)).order_by(File.deleted_at).limit(limit)
+    return list((await session.scalars(stmt)).all())
+
+
+async def lock_expired(session: AsyncSession, file_id: UUID, before: datetime) -> File | None:
+    stmt = select(File).where(File.id == file_id, *_expired(before))
+    return await session.scalar(stmt.with_for_update(skip_locked=True))
+
+
+async def unprocessed_ids(session: AsyncSession, before: datetime, limit: int) -> list[UUID]:
+    """Ready files with no checksum yet, newest first so a broken one blocks nothing."""
+    stmt = (
+        select(File.id)
+        .where(
+            File.status == "ready",
+            File.deleted_at.is_(None),
+            File.sha256.is_(None),
+            File.confirmed_at < before,
+        )
+        .order_by(File.confirmed_at.desc())
+        .limit(limit)
+    )
+    return list((await session.scalars(stmt)).all())

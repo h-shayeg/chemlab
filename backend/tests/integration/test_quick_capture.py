@@ -98,8 +98,12 @@ class FakeQueue:
     def __init__(self) -> None:
         self.jobs: list[dict[str, Any]] = []
         self.job_ids: list[str] = []
+        self.to_process: list[str] = []
 
-    async def enqueue_job(self, name: str, job: dict[str, Any], *, _job_id: str) -> object:
+    async def enqueue_job(self, name: str, job: Any, *, _job_id: str) -> object:
+        if name == "post_process_file":
+            self.to_process.append(job)
+            return object()
         assert name == "ingest_telegram_file"
         self.jobs.append(job)
         self.job_ids.append(_job_id)
@@ -241,6 +245,8 @@ async def test_file_goes_to_inbox_and_then_to_a_sample(
     assert room.jobs.job_ids == [f"ingest:{ALICE}:7"]
     await room.run_job()
     await room.run_job()  # a repeated job must not save a second copy
+
+    assert room.jobs.to_process == [str((await _files(session))[0].id)]
 
     [row] = await _files(session)
     assert (row.source, row.status, row.sample_id) == ("bot", "ready", None)

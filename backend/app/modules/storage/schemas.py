@@ -82,3 +82,5 @@ class FileOut(BaseModel):
     uploaded_by: UUID
     created_at: datetime
     confirmed_at: datetime | None
+    # A short-lived link to a small preview, for images that have one.
+    thumbnail_url: str | None = None

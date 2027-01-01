@@ -8,13 +8,18 @@ from app.core.gate import GateDep
 from app.core.pagination import Page
 from app.core.uow import UowDep
 from app.modules.storage import service
-from app.modules.storage.provider import StorageProvider, get_storage
+from app.modules.storage.provider import (
+    StorageProvider,
+    get_optional_storage,
+    get_storage,
+)
 from app.modules.storage.schemas import AssignIn, DownloadOut, FileOut, PresignIn, PresignOut
 
 router = APIRouter(prefix="/w/{ws}/files", tags=["files"], dependencies=[GateDep])
 inbox_router = APIRouter(prefix="/w/{ws}", tags=["files"], dependencies=[GateDep])
 
 StorageDep = Annotated[StorageProvider, Depends(get_storage)]
+OptionalStorageDep = Annotated[StorageProvider | None, Depends(get_optional_storage)]
 
 
 @router.post("/presign", status_code=201, response_model=PresignOut)
@@ -62,6 +67,7 @@ async def delete_file(
 async def list_files(
     uow: UowDep,
     ctx: WorkspaceCtxDep,
+    storage: OptionalStorageDep,
     sample_id: UUID | None = None,
     test_run_id: UUID | None = None,
     limit: int | None = None,
@@ -70,6 +76,7 @@ async def list_files(
     return await service.list_files(
         uow,
         ctx,
+        storage,
         sample_id=sample_id,
         test_run_id=test_run_id,
         limit=limit,
@@ -93,7 +100,8 @@ async def assign(
 async def list_inbox(
     uow: UowDep,
     ctx: WorkspaceCtxDep,
+    storage: OptionalStorageDep,
     limit: int | None = None,
     cursor: str | None = None,
 ) -> Page[FileOut]:
-    return await service.list_inbox(uow, ctx, limit=limit, cursor=cursor)
+    return await service.list_inbox(uow, ctx, storage, limit=limit, cursor=cursor)

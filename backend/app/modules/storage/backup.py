@@ -40,7 +40,14 @@ def pack(client: Any, bucket: str, lines: Iterable[str], out: IO[bytes]) -> None
     with tarfile.open(fileobj=out, mode="w|", format=tarfile.PAX_FORMAT) as tar:
         for line in lines:
             key = line.rstrip("\n").split(" ", 1)[1]
-            response = client.get_object(Bucket=bucket, Key=key)
+            try:
+                response = client.get_object(Bucket=bucket, Key=key)
+            except ClientError as exc:
+                if exc.response.get("Error", {}).get("Code") != "NoSuchKey":
+                    raise
+                # The cleanup removed it after it was listed.
+                print(f"Skipped, no longer stored: {key}", file=sys.stderr)
+                continue
             member = tarfile.TarInfo(key)
             member.size = response["ContentLength"]
             member.pax_headers = {CONTENT_TYPE_HEADER: response["ContentType"]}

@@ -43,3 +43,14 @@ def test_without_keys_storage_is_not_configured(monkeypatch: pytest.MonkeyPatch)
 
     with pytest.raises(NotConfigured):
         get_storage()
+
+
+async def test_preview_url_is_inline_with_a_fixed_type() -> None:
+    provider = _provider()
+    url = urlsplit(await provider.presign_view("ws/1/a.thumb.webp", "image/webp", 3600))
+    await provider.close()
+
+    query = parse_qs(url.query)
+    assert url.netloc == "lab.example.com"
+    assert query["response-content-disposition"] == ["inline"]
+    assert query["response-content-type"] == ["image/webp"]
