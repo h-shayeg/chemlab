@@ -46,6 +46,7 @@ export function ProjectsPage() {
     <ProjectsList
       ws={workspace.id}
       workspaceName={workspace.name}
+      isTeam={workspace.kind === "team"}
       displayName={displayName}
       role={workspace.role}
     />
@@ -55,11 +56,13 @@ export function ProjectsPage() {
 interface ProjectsListProps {
   ws: string;
   workspaceName: string;
+  isTeam: boolean;
   displayName: string;
   role: Role;
 }
 
-function ProjectsList({ ws, workspaceName, displayName, role }: ProjectsListProps) {
+function ProjectsList({ ws, workspaceName, isTeam, displayName, role }: ProjectsListProps) {
+  const { refreshWorkspaces } = useSession();
   const [status, setStatus] = useState<ProjectStatus>("active");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -110,7 +113,35 @@ function ProjectsList({ ws, workspaceName, displayName, role }: ProjectsListProp
           </div>
         </div>
         <p className="mt-1 text-base text-text">{fa.home.greeting(displayName)}</p>
-        <p className="mt-0.5 text-sm text-hint">{workspaceName}</p>
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            aria-label={fa.team.switch(workspaceName)}
+            onClick={() => {
+              haptic.tap();
+              void navigate("/workspaces");
+            }}
+            className="flex min-w-0 items-center gap-1 rounded-lg bg-secondary-bg px-3 py-1.5 text-sm font-medium text-text active:opacity-70"
+          >
+            <span className="truncate">{workspaceName}</span>
+            <span aria-hidden className="text-hint">
+              ▾
+            </span>
+          </button>
+          {isTeam ? (
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                void navigate("/team");
+              }}
+              className={`shrink-0 ${HEADER_LINK}`}
+            >
+              {fa.team.members}
+            </button>
+          ) : null}
+        </div>
+        {role === "viewer" ? <p className="mt-2 text-xs text-hint">{fa.team.viewOnly}</p> : null}
       </header>
 
       <ScanButton />
@@ -148,6 +179,8 @@ function ProjectsList({ ws, workspaceName, displayName, role }: ProjectsListProp
           message={fa.session.error}
           actionText={fa.common.retry}
           onAction={() => {
+            // Someone removed from a team falls back to a workspace they still have.
+            refreshWorkspaces().catch(() => {});
             void query.refetch();
           }}
         />

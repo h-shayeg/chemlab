@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import { createQueryClient } from "../api/queryClient";
 import { setToken } from "../api/token";
 import type { Role } from "../api/types";
@@ -11,15 +11,20 @@ import { createRoutes } from "../router";
 
 export const TEST_WORKSPACE_ID = "01950000-0000-7000-8000-000000000002";
 
-export async function renderRoute(path: string, options: { role?: Role } = {}) {
-  const { role = "owner" } = options;
+interface RenderOptions {
+  role?: Role;
+  kind?: "personal" | "team";
+}
+
+export async function renderRoute(path: string, options: RenderOptions = {}) {
+  const { role = "owner", kind = "personal" } = options;
   setToken("tok-test", 3600);
   const queryClient = createQueryClient();
   const router = createMemoryRouter(createRoutes(), { initialEntries: [path] });
   const workspace = {
     id: TEST_WORKSPACE_ID,
     name: "آزمایشگاه شیمی",
-    kind: "personal",
+    kind,
     role,
   };
   const session: Session = {
@@ -32,7 +37,8 @@ export async function renderRoute(path: string, options: { role?: Role } = {}) {
     },
     workspaces: [workspace],
     workspace,
-    selectWorkspace: () => {},
+    selectWorkspace: vi.fn(),
+    refreshWorkspaces: vi.fn(async () => {}),
   };
 
   const result = render(
@@ -58,5 +64,5 @@ export async function renderRoute(path: string, options: { role?: Role } = {}) {
     }
   }
 
-  return { ...result, router, queryClient };
+  return { ...result, router, queryClient, session };
 }

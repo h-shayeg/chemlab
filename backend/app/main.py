@@ -23,6 +23,7 @@ from app.modules.reports.router import router as reports_router
 from app.modules.storage.provider import close_storage
 from app.modules.storage.router import inbox_router
 from app.modules.storage.router import router as files_router
+from app.modules.workspaces.router import router as teams_router
 
 
 @asynccontextmanager
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     app.middleware("http")(request_context)
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(auth_router, prefix="/api/v1")
+    app.include_router(teams_router, prefix="/api/v1")
     app.include_router(projects_router, prefix="/api/v1")
     app.include_router(samples_router, prefix="/api/v1")
     app.include_router(test_types_router, prefix="/api/v1")

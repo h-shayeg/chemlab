@@ -1,10 +1,11 @@
 import pytest
 from aiogram import Bot
+from aiogram.filters import CommandObject
 from aiogram.types import InlineKeyboardMarkup, Update
 from aiohttp.test_utils import TestClient, TestServer
 
 from app.bot.app import ALLOWED_UPDATES, build_dispatcher, build_web_app, webhook_args
-from app.bot.handlers import START_TEXT, handle_start
+from app.bot.handlers import INVITE_TEXT, START_TEXT, handle_start
 from app.bot.keyboards import START_BUTTON_TEXT, start_keyboard
 from app.core import gate
 from app.core.config import Settings, get_settings
@@ -254,3 +255,27 @@ def test_webhook_args_and_settings() -> None:
             telegram_bot_token=TEST_TOKEN,
             telegram_webhook_secret="",
         )
+
+
+async def test_start_with_an_invite_offers_to_join(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "webapp_url", "https://chemlab.example.com/")
+    sent: list[tuple[str, InlineKeyboardMarkup | None]] = []
+
+    class FakeMessage:
+        async def answer(
+            self,
+            text: str,
+            reply_markup: InlineKeyboardMarkup | None = None,
+        ) -> None:
+            sent.append((text, reply_markup))
+
+    token = "Ab3_-" * 6 + "Zz"
+    command = CommandObject(command="start", args=f"inv_{token}")
+    await handle_start(FakeMessage(), command)  # type: ignore[arg-type]
+
+    text, markup = sent[0]
+    assert text == INVITE_TEXT
+    assert markup is not None
+    btn = markup.inline_keyboard[0][0]
+    assert btn.web_app is not None
+    assert btn.web_app.url == f"https://chemlab.example.com/join/{token}"
