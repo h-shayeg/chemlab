@@ -1,4 +1,5 @@
 import { signIn } from "./auth";
+import type { AuthOut } from "./types";
 
 const REFRESH_BUFFER_MS = 60_000;
 
@@ -8,7 +9,7 @@ interface TokenState {
 }
 
 let tokenState: TokenState | null = null;
-let inFlight: Promise<string> | null = null;
+let inFlight: Promise<AuthOut> | null = null;
 
 export function setToken(token: string, expiresInSeconds: number): void {
   tokenState = {
@@ -22,20 +23,23 @@ export function clearToken(): void {
   inFlight = null;
 }
 
+/** Signs in, or joins the sign-in that is already running. */
+export function signInOnce(): Promise<AuthOut> {
+  if (inFlight !== null) {
+    return inFlight;
+  }
+  const tracked: Promise<AuthOut> = signIn().finally(() => {
+    if (inFlight === tracked) {
+      inFlight = null;
+    }
+  });
+  inFlight = tracked;
+  return tracked;
+}
+
 export async function getValidToken(): Promise<string> {
   if (tokenState !== null && tokenState.expiresAt - Date.now() > REFRESH_BUFFER_MS) {
     return tokenState.token;
   }
-  if (inFlight !== null) {
-    return inFlight;
-  }
-  const tracked: Promise<string> = signIn()
-    .then((auth) => auth.access_token)
-    .finally(() => {
-      if (inFlight === tracked) {
-        inFlight = null;
-      }
-    });
-  inFlight = tracked;
-  return tracked;
+  return (await signInOnce()).access_token;
 }

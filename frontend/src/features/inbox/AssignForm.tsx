@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { loadFailed } from "../../api/errors";
 import type { SampleOut } from "../../api/types";
 import { LoadMore } from "../../components/LoadMore";
 import { SelectField } from "../../components/SelectField";
@@ -40,7 +41,7 @@ export function AssignForm({ ws, fileId, onAttached }: AssignFormProps) {
   const projectItems = projects.data?.pages.flatMap((page) => page.items) ?? [];
   const sampleItems = samples.data?.pages.flatMap((page) => page.items) ?? [];
   const runItems = runs.data?.pages.flatMap((page) => page.items) ?? [];
-  const failed = [projects, samples, runs].find((query) => query.isError);
+  const failed = [projects, samples, runs].find(loadFailed);
 
   async function submit() {
     if (!sample || assign.isPending) {

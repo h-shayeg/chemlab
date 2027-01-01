@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { loadFailed } from "../../api/errors";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
 import { ListItem } from "../../components/ListItem";
@@ -32,7 +33,7 @@ export function RunList({ ws, sampleId }: RunListProps) {
     );
   }
 
-  if (runsQuery.isError) {
+  if (!runsQuery.data || loadFailed(runsQuery)) {
     return (
       <Section title={fa.runs.title}>
         <ErrorScreen

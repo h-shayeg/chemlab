@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { loadFailed } from "../../api/errors";
 import { ErrorScreen } from "../../components/ErrorScreen";
 import { ScreenSkeleton } from "../../components/ScreenSkeleton";
 import { fa } from "../../i18n/fa";
@@ -16,7 +17,7 @@ export function GateGuard({ children }: { children: ReactNode }) {
     return <ScreenSkeleton />;
   }
 
-  if (query.isError) {
+  if (!query.data || loadFailed(query)) {
     return (
       <ErrorScreen
         message={fa.session.error}

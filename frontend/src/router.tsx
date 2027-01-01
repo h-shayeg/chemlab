@@ -84,6 +84,12 @@ export function createRoutes(): RouteObject[] {
           },
         },
         {
+          path: "/search",
+          lazy: {
+            Component: async () => (await import("./features/search/SearchPage")).SearchPage,
+          },
+        },
+        {
           path: "/inbox",
           lazy: {
             Component: async () => (await import("./features/inbox/InboxPage")).InboxPage,

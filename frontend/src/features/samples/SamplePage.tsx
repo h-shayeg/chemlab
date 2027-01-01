@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
-import { ApiError } from "../../api/errors";
+import { ApiError, loadFailed } from "../../api/errors";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
 import { ListItem } from "../../components/ListItem";
@@ -158,7 +158,7 @@ function SampleDetail({
   if (query.isPending) {
     return <ScreenSkeleton />;
   }
-  if (query.isError) {
+  if (!query.data || loadFailed(query)) {
     if (query.error instanceof ApiError && query.error.status === 404) {
       return (
         <main className="px-4 py-6">

@@ -9,7 +9,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router";
 import { z } from "zod";
-import { ApiError } from "../../api/errors";
+import { ApiError, loadFailed } from "../../api/errors";
 import type {
   PageSampleOut,
   SampleOut,
@@ -26,6 +26,7 @@ import { Segmented, type SegmentedOption } from "../../components/Segmented";
 import { fa } from "../../i18n/fa";
 import { todayIso } from "../../lib/format";
 import { applyServerErrors } from "../../lib/forms";
+import { isFromLastVisit } from "../../lib/lastVisit";
 import { parseNumber } from "../../lib/numbers";
 import { haptic } from "../../telegram/haptics";
 import { useBackButton } from "../../telegram/useBackButton";
@@ -251,11 +252,12 @@ export function SampleFormPage() {
 function EditSampleLoader({ ws, sampleId }: { ws: string; sampleId: string }) {
   const query = useQuery(sampleQuery(ws, sampleId));
 
-  if (query.isPending) {
+  const outdated = isFromLastVisit(query);
+  if (query.isPending || (outdated && query.isFetching)) {
     return <ScreenSkeleton />;
   }
 
-  if (query.isError) {
+  if (!query.data || outdated || loadFailed(query)) {
     if (query.error instanceof ApiError && query.error.status === 404) {
       return (
         <main className="px-4 py-6">

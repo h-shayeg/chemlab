@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { loadFailed } from "../../api/errors";
 import type { SampleStatus } from "../../api/types";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
@@ -62,7 +63,7 @@ export function SampleList({ ws, projectId }: SampleListProps) {
 
       {query.isPending ? (
         <ScreenSkeleton />
-      ) : query.isError ? (
+      ) : loadFailed(query) ? (
         <ErrorScreen
           message={fa.session.error}
           actionText={fa.common.retry}

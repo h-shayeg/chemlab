@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
+import { loadFailed } from "../../api/errors";
 import type { Role } from "../../api/types";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorScreen } from "../../components/ErrorScreen";
@@ -74,6 +75,16 @@ function ProjectsList({ ws, workspaceName, displayName, role }: ProjectsListProp
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-xl font-bold text-text">{fa.home.title}</h1>
           <div className="flex shrink-0 gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                void navigate("/search");
+              }}
+              className={HEADER_LINK}
+            >
+              {fa.search.title}
+            </button>
             {canEdit(role) ? (
               <button
                 type="button"
@@ -132,7 +143,7 @@ function ProjectsList({ ws, workspaceName, displayName, role }: ProjectsListProp
 
       {query.isPending ? (
         <ScreenSkeleton />
-      ) : query.isError ? (
+      ) : loadFailed(query) ? (
         <ErrorScreen
           message={fa.session.error}
           actionText={fa.common.retry}

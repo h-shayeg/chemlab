@@ -63,3 +63,16 @@ export function unwrap<T>(result: FetchResult<T>): T {
   }
   return result.data;
 }
+
+/** The server said this account may not see the thing, so a saved copy must not stay on screen. */
+export function isRefused(error: unknown): boolean {
+  return error instanceof ApiError && [401, 403, 404, 410].includes(error.status);
+}
+
+/**
+ * Whether a screen has nothing it may show. Data already there, possibly saved on the device,
+ * stays on screen when only the refresh failed.
+ */
+export function loadFailed(query: { isError: boolean; data: unknown; error: unknown }): boolean {
+  return query.isError && (query.data === undefined || isRefused(query.error));
+}
