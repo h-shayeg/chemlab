@@ -6,6 +6,8 @@ from aiohttp import web
 
 from app.bot.handlers import make_router
 from app.core.config import Settings
+from app.core.db import get_engine
+from app.core.queue import close_queue
 
 ALLOWED_UPDATES: list[str] = ["message", "callback_query", "chat_member", "my_chat_member"]
 
@@ -19,7 +21,13 @@ class WebhookArgs(TypedDict):
 def build_dispatcher() -> Dispatcher:
     dp = Dispatcher()
     dp.include_router(make_router())
+    dp.shutdown.register(_close_clients)
     return dp
+
+
+async def _close_clients() -> None:
+    await close_queue()
+    await get_engine().dispose()
 
 
 async def _healthz(_request: web.Request) -> web.Response:

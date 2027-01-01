@@ -76,7 +76,7 @@ if [ "${#archives[@]}" -gt 0 ]; then
   done
 fi
 
-dc stop api bot
+dc stop api bot worker
 psql_admin postgres "DROP DATABASE IF EXISTS $old WITH (FORCE)"
 if [ -n "$(psql_admin postgres "SELECT 1 FROM pg_database WHERE datname = '$db'")" ]; then
   psql_admin postgres "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db'" >/dev/null

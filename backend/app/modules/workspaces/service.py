@@ -48,6 +48,13 @@ async def sign_in(
     )
 
 
+async def personal_context(uow: UnitOfWork, data: TelegramUserIn) -> WorkspaceCtx:
+    """The sender's own workspace, for requests that come through the bot."""
+    signed_in = await sign_in(uow, data)
+    personal = next(ws for ws in signed_in.workspaces if ws.kind == "personal")
+    return WorkspaceCtx(workspace_id=personal.id, user_id=signed_in.user.id, role=personal.role)
+
+
 async def get_me(uow: UnitOfWork, user_id: UUID) -> SignInOut:
     user = await repository.get_user(uow.session, user_id)
     if user is None:

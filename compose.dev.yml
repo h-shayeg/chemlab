@@ -12,6 +12,10 @@ services:
     env_file: [{path: .env, required: false}]
     volumes:
       - ./backend/app:/app/app:ro
+  worker:
+    env_file: [{path: .env, required: false}]
+    volumes:
+      - ./backend/app:/app/app:ro
   caddy:
     ports:
       - "127.0.0.1:8080:80"

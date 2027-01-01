@@ -4,12 +4,11 @@ from aiogram.types import (
     Chat,
     ChatMemberRestricted,
     ChatMemberUpdated,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
     Message,
-    WebAppInfo,
 )
 
+from app.bot import file_handlers
+from app.bot.keyboards import start_keyboard
 from app.core import gate
 from app.core.config import get_settings
 from app.core.logging import get_logger
@@ -20,20 +19,6 @@ from app.modules.workspaces.referral import parse_ref_code
 from app.modules.workspaces.schemas import TelegramUserIn
 
 START_TEXT = "سلام! ChemLab دفتر آزمایشگاه شما در تلگرام است. برای شروع دکمه زیر را بزنید."
-START_BUTTON_TEXT = "باز کردن ChemLab"
-
-
-def start_keyboard(webapp_url: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text=START_BUTTON_TEXT,
-                    web_app=WebAppInfo(url=webapp_url),
-                )
-            ]
-        ]
-    )
 
 
 def _is_required_channel(chat: Chat, required_channel_id: str) -> bool:
@@ -99,4 +84,5 @@ def make_router() -> Router:
     router = Router()
     router.message.register(handle_start, CommandStart())
     router.chat_member.register(handle_chat_member)
+    file_handlers.register(router)
     return router

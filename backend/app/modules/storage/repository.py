@@ -61,3 +61,9 @@ async def list_ready(
         stmt = stmt.where(tuple_(File.created_at, File.id) < after)
     stmt = stmt.order_by(File.created_at.desc(), File.id.desc()).limit(limit + 1)
     return list((await session.scalars(stmt)).all())
+
+
+async def get_by_key(session: AsyncSession, workspace_id: UUID, storage_key: str) -> File | None:
+    """Also finds deleted rows: a key is never used twice."""
+    stmt = select(File).where(File.workspace_id == workspace_id, File.storage_key == storage_key)
+    return await session.scalar(stmt)

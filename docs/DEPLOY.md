@@ -92,6 +92,8 @@ bash infra/scripts/deploy.sh --no-pull
 
 اگه بعداً خواستی فایل‌ها روی سرویس بیرونی مثل آروان یا R2 باشن، این‌ها رو توی `.env` عوض کن: `S3_ENDPOINT_URL`، `S3_REGION`، `S3_BUCKET`، `S3_ACCESS_KEY`، `S3_SECRET_KEY`. باکت باید خصوصی باشه و توی تنظیم CORS اون، دامنه‌ی خودت با متدهای `PUT`، `GET`، `HEAD` و هدر `Content-Type` مجاز باشه. فایل‌های قبلی خودشون منتقل نمی‌شن.
 
+فایلی که برای خود ربات فرستاده بشه (تا ۲۰ مگابایت) رو سرویس `worker` توی پس‌زمینه ذخیره می‌کنه. اگه فایلی روی «دریافت شد» موند، این رو ببین: `docker compose logs --tail=50 worker`.
+
 ## پشتیبان‌گیری
 
 هر شب ساعت ۳ بامداد به وقت ایران، دو چیز رمزشده توی `/srv/backups` ذخیره می‌شه:
@@ -155,7 +157,7 @@ rsync -rt /mnt/c/Users/Lenovo/Downloads/chemlab-backups/ root@SERVER_IP:/srv/bac
 ```bash
 cd /srv/chemlab
 docker compose ps
-docker compose logs --tail=50 api bot caddy storage migrate
+docker compose logs --tail=50 api bot worker caddy storage migrate
 ```
 
 </div>
