@@ -63,6 +63,30 @@ async def list_ready(
     return list((await session.scalars(stmt)).all())
 
 
+async def list_inbox(
+    session: AsyncSession,
+    workspace_id: UUID,
+    *,
+    uploaded_by: UUID | None,
+    limit: int,
+    after: tuple[datetime, UUID] | None,
+) -> list[File]:
+    """Ready files not attached to anything; uploaded_by None means everyone's."""
+    stmt = select(File).where(
+        File.workspace_id == workspace_id,
+        File.status == "ready",
+        File.deleted_at.is_(None),
+        File.sample_id.is_(None),
+        File.test_run_id.is_(None),
+    )
+    if uploaded_by is not None:
+        stmt = stmt.where(File.uploaded_by == uploaded_by)
+    if after is not None:
+        stmt = stmt.where(tuple_(File.created_at, File.id) < after)
+    stmt = stmt.order_by(File.created_at.desc(), File.id.desc()).limit(limit + 1)
+    return list((await session.scalars(stmt)).all())
+
+
 async def get_by_key(session: AsyncSession, workspace_id: UUID, storage_key: str) -> File | None:
     """Also finds deleted rows: a key is never used twice."""
     stmt = select(File).where(File.workspace_id == workspace_id, File.storage_key == storage_key)

@@ -9,9 +9,10 @@ from app.core.pagination import Page
 from app.core.uow import UowDep
 from app.modules.storage import service
 from app.modules.storage.provider import StorageProvider, get_storage
-from app.modules.storage.schemas import DownloadOut, FileOut, PresignIn, PresignOut
+from app.modules.storage.schemas import AssignIn, DownloadOut, FileOut, PresignIn, PresignOut
 
 router = APIRouter(prefix="/w/{ws}/files", tags=["files"], dependencies=[GateDep])
+inbox_router = APIRouter(prefix="/w/{ws}", tags=["files"], dependencies=[GateDep])
 
 StorageDep = Annotated[StorageProvider, Depends(get_storage)]
 
@@ -74,3 +75,25 @@ async def list_files(
         limit=limit,
         cursor=cursor,
     )
+
+
+@router.post("/{file_id}/assign", response_model=FileOut)
+async def assign(
+    file_id: UUID,
+    data: AssignIn,
+    uow: UowDep,
+    ctx: WorkspaceCtxDep,
+) -> FileOut:
+    return await service.attach(
+        uow, ctx, file_id, sample_id=data.sample_id, test_run_id=data.test_run_id
+    )
+
+
+@inbox_router.get("/inbox", response_model=Page[FileOut])
+async def list_inbox(
+    uow: UowDep,
+    ctx: WorkspaceCtxDep,
+    limit: int | None = None,
+    cursor: str | None = None,
+) -> Page[FileOut]:
+    return await service.list_inbox(uow, ctx, limit=limit, cursor=cursor)

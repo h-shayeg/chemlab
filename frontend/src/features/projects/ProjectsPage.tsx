@@ -15,6 +15,8 @@ import { useMainButton } from "../../telegram/useMainButton";
 import { useSession } from "../auth/hooks";
 import { type ProjectStatus, projectListQuery, projectQuery } from "./api";
 
+const HEADER_LINK = "rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70";
+
 function NewProjectButton() {
   const navigate = useNavigate();
   const onClick = useCallback(() => {
@@ -70,16 +72,30 @@ function ProjectsList({ ws, workspaceName, displayName, role }: ProjectsListProp
       <header>
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-xl font-bold text-text">{fa.home.title}</h1>
-          <button
-            type="button"
-            onClick={() => {
-              haptic.tap();
-              void navigate("/invite");
-            }}
-            className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-accent active:opacity-70"
-          >
-            {fa.invite.title}
-          </button>
+          <div className="flex shrink-0 gap-1">
+            {canEdit(role) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic.tap();
+                  void navigate("/inbox");
+                }}
+                className={HEADER_LINK}
+              >
+                {fa.inbox.title}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                void navigate("/invite");
+              }}
+              className={HEADER_LINK}
+            >
+              {fa.invite.title}
+            </button>
+          </div>
         </div>
         <p className="mt-1 text-base text-text">{fa.home.greeting(displayName)}</p>
         <p className="mt-0.5 text-sm text-hint">{workspaceName}</p>

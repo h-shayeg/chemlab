@@ -40,6 +40,19 @@ class PresignIn(BaseModel):
         return self
 
 
+class AssignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sample_id: UUID | None = None
+    test_run_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_target(self) -> Self:
+        if (self.sample_id is None) == (self.test_run_id is None):
+            raise ValueError("Give exactly one of sample_id or test_run_id")
+        return self
+
+
 class PresignOut(BaseModel):
     file_id: UUID
     upload_url: str
@@ -62,6 +75,7 @@ class FileOut(BaseModel):
     kind: FileKind
     source: FileSource
     original_name: str
+    caption: str | None
     mime_type: str
     size_bytes: int
     status: FileStatus

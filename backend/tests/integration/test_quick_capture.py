@@ -131,6 +131,7 @@ class Chatroom:
         size: int = len(CONTENT),
         chat_type: str = "private",
         message_id: int = 7,
+        caption: str | None = None,
     ) -> None:
         await self._feed(
             {
@@ -139,6 +140,7 @@ class Chatroom:
                     "date": 1700000000,
                     "chat": {"id": user, "type": chat_type},
                     "from": {"id": user, "is_bot": False, "first_name": "Alice"},
+                    "caption": caption,
                     "document": {
                         "file_id": "tg-file",
                         "file_unique_id": "u",
@@ -234,7 +236,7 @@ async def test_file_goes_to_inbox_and_then_to_a_sample(
     sample_id = await _sample(api)
     await session.commit()
 
-    await room.send_file()
+    await room.send_file(caption="  نمونه‌ی شسته‌شده\x00\nدو بار  ")
     assert room.telegram.texts() == [qc.RECEIVED_TEXT]
     assert room.jobs.job_ids == [f"ingest:{ALICE}:7"]
     await room.run_job()
@@ -243,6 +245,7 @@ async def test_file_goes_to_inbox_and_then_to_a_sample(
     [row] = await _files(session)
     assert (row.source, row.status, row.sample_id) == ("bot", "ready", None)
     assert row.original_name == "طیف 1.csv"
+    assert row.caption == "نمونه‌ی شسته‌شده\nدو بار"
     assert api.storage.objects[row.storage_key] == CONTENT
     assert len(api.storage.objects) == 1
     used = await session.scalar(

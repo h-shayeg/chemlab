@@ -41,6 +41,15 @@ def _clean_name(name: str) -> str:
     return re.sub(r"[\x00-\x1f\x7f]", "", name).strip()[-255:]
 
 
+# Telegram allows this much with Premium; Postgres refuses NUL characters.
+MAX_CAPTION = 4096
+
+
+def _clean_caption(caption: str | None) -> str | None:
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", caption or "").strip()
+    return text[:MAX_CAPTION] or None
+
+
 def _describe(message: Message) -> tuple[str, str, str, int | None] | None:
     """(file_id, name, mime type, size) of the file in a message."""
     stamp = f"{message.date:%Y%m%d_%H%M%S}"
@@ -96,6 +105,7 @@ async def handle_file(message: Message) -> None:
                 "file_id": file_id,
                 "name": name,
                 "mime_type": mime,
+                "caption": _clean_caption(message.caption),
             },
             # Telegram resends an update it thinks was lost; one job per message.
             _job_id=f"ingest:{message.chat.id}:{message.message_id}",
@@ -117,7 +127,7 @@ async def _apply(
     file = await storage_service.get_inbox_file(unit, ctx, choice.file_id)
     name = file.original_name
     if choice.action == "k":
-        return qc.KEPT_TEXT.format(name=name), None
+        return qc.KEPT_TEXT.format(name=name), qc.inbox_keyboard()
     if choice.action == "l":
         return await qc.sample_prompt(unit, ctx, file.id, name)
 

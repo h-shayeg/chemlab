@@ -38,6 +38,43 @@ export function filesQuery(ws: string, target: FileTarget) {
   });
 }
 
+/** Files sent to the bot that are not attached to anything yet. */
+export function inboxQuery(ws: string) {
+  return infiniteQueryOptions({
+    // Under `all`, so that deleting or attaching a file refreshes it too.
+    queryKey: [...fileKeys.all(ws), "inbox"] as const,
+    initialPageParam: INITIAL_CURSOR,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/w/{ws}/inbox", {
+          params: {
+            path: { ws },
+            query:
+              pageParam !== undefined
+                ? { limit: PAGE_SIZE, cursor: pageParam }
+                : { limit: PAGE_SIZE },
+          },
+        }),
+      ),
+    getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
+  });
+}
+
+export function useAssignFile(ws: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ fileId, target }: { fileId: string; target: FileTarget }) =>
+      unwrap(
+        await api.POST("/w/{ws}/files/{file_id}/assign", {
+          params: { path: { ws, file_id: fileId } },
+          body: "runId" in target ? { test_run_id: target.runId } : { sample_id: target.sampleId },
+        }),
+      ),
+    // Also after a refusal: the file may have been attached or deleted elsewhere.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: fileKeys.all(ws) }),
+  });
+}
+
 export async function presignFile(ws: string, body: PresignIn) {
   return unwrap(await api.POST("/w/{ws}/files/presign", { params: { path: { ws } }, body }));
 }

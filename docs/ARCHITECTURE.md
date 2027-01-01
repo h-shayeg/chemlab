@@ -80,7 +80,7 @@ ChemLab ELN یک دفترچه آزمایشگاه الکترونیکی SaaS رو�
 
 | جدول | ستون‌ها | کلیدها و ایندکس‌ها |
 | --- | --- | --- |
-| files | id، workspace\_id، sample\_id null، test\_run\_id null، kind CHECK in (raw, processed, image, chart, report, other)، source CHECK in (upload, bot, chart\_studio, report)، storage\_key، original\_name، mime\_type، size\_bytes bigint، sha256 null، status CHECK in (pending, ready, failed, deleted)، uploaded\_by، created\_at، confirmed\_at، deleted\_at | UNIQUE(storage\_key)؛ FK(workspace\_id, sample\_id)؛ FK(workspace\_id, test\_run\_id)؛ index(workspace\_id, test\_run\_id)؛ index(workspace\_id, sample\_id)؛ partial index(workspace\_id, created\_at desc) WHERE sample\_id و test\_run\_id هر دو null (صندوق Inbox)؛ partial index(created\_at) WHERE status = pending |
+| files | id، workspace\_id، sample\_id null، test\_run\_id null، kind CHECK in (raw, processed, image, chart, report, other)، source CHECK in (upload, bot, chart\_studio, report)، storage\_key، original\_name، caption null، mime\_type، size\_bytes bigint، sha256 null، status CHECK in (pending, ready, failed, deleted)، uploaded\_by، created\_at، confirmed\_at، deleted\_at | UNIQUE(storage\_key)؛ FK(workspace\_id, sample\_id)؛ FK(workspace\_id, test\_run\_id)؛ index(workspace\_id, test\_run\_id)؛ index(workspace\_id, sample\_id)؛ partial index(workspace\_id, created\_at desc) WHERE sample\_id و test\_run\_id هر دو null (صندوق Inbox)؛ partial index(created\_at) WHERE status = pending |
 
 ### Billing و پرداخت
 
