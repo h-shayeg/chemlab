@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tokenFromQrText, tokenFromStartParam } from "./parse";
+import { inviteFromStartParam, tokenFromQrText, tokenFromStartParam } from "./parse";
 
 describe("sample codes", () => {
   it("reads the token from a printed label", () => {
@@ -12,5 +12,15 @@ describe("sample codes", () => {
     expect(tokenFromStartParam("ref_ABCDEF234567")).toBeNull();
     expect(tokenFromStartParam("inbox")).toBeNull();
     expect(tokenFromStartParam(undefined)).toBeNull();
+  });
+});
+
+describe("inviteFromStartParam", () => {
+  it("reads only a whole invite token", () => {
+    const token = "a_-9".repeat(8);
+    expect(inviteFromStartParam(`inv_${token}`)).toBe(token);
+    expect(inviteFromStartParam("inv_short")).toBeNull();
+    expect(inviteFromStartParam(`ref_${token}`)).toBeNull();
+    expect(inviteFromStartParam(undefined)).toBeNull();
   });
 });

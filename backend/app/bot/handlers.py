@@ -8,17 +8,18 @@ from aiogram.types import (
 )
 
 from app.bot import file_handlers
-from app.bot.keyboards import start_keyboard
+from app.bot.keyboards import join_keyboard, start_keyboard
 from app.core import gate
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.core.telegram import is_member_status, parse_chat_id
 from app.core.uow import uow
 from app.modules.workspaces import service as workspaces_service
-from app.modules.workspaces.referral import parse_ref_code
+from app.modules.workspaces.referral import parse_invite_token, parse_ref_code
 from app.modules.workspaces.schemas import TelegramUserIn
 
 START_TEXT = "سلام! ChemLab دفتر آزمایشگاه شما در تلگرام است. برای شروع دکمه زیر را بزنید."
+INVITE_TEXT = "به یک فضای تیمی در ChemLab دعوت شده‌اید. برای دیدن جزئیات دکمه زیر را بزنید."
 
 
 def _is_required_channel(chat: Chat, required_channel_id: str) -> bool:
@@ -57,8 +58,15 @@ async def _capture_referral(message: Message, command: CommandObject | None) -> 
 
 
 async def handle_start(message: Message, command: CommandObject | None = None) -> None:
-    await _capture_referral(message, command)
     settings = get_settings()
+    token = parse_invite_token(command.args if command else None)
+    if token is not None:
+        await message.answer(
+            INVITE_TEXT,
+            reply_markup=join_keyboard(settings.webapp_url_resolved, token),
+        )
+        return
+    await _capture_referral(message, command)
     await message.answer(
         START_TEXT,
         reply_markup=start_keyboard(settings.webapp_url_resolved),

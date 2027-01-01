@@ -50,7 +50,7 @@ async def test_free_workspace_keeps_what_it_had(api: ApiEnv, uow: UnitOfWork) ->
     free = await ent.load(uow, api.a_ws_id)
 
     assert free.get_int(ent.STORAGE_QUOTA_BYTES) == 500 * MIB
-    assert free.get_int(ent.MEMBERS_MAX) == 1
+    assert free.get_int(ent.MEMBERS_MAX) == 30
     assert free.get_bool(ent.CHANNEL_GATE_REQUIRED) is True
     free.require(ent.REPORT_ENABLED)
 
@@ -70,7 +70,7 @@ async def test_undecided_value_falls_back_to_free(api: ApiEnv, uow: UnitOfWork) 
     team = await ent.load(uow, api.a_ws_id)
 
     assert team.get_int(ent.STORAGE_QUOTA_BYTES) == 100 * GIB
-    assert team.get_int(ent.MEMBERS_MAX) == 1
+    assert team.get_int(ent.MEMBERS_MAX) == 30
     assert team.get_int(ent.TOKENS_MONTHLY_GRANT) == 0
 
 

@@ -1,11 +1,17 @@
 import type { createBrowserRouter } from "react-router";
 import { WebApp } from "../../telegram/sdk";
-import { tokenFromStartParam } from "./parse";
+import { inviteFromStartParam, tokenFromStartParam } from "./parse";
 
-/** Opened from a scanned label: go to that sample, with the home page left behind for "back". */
+/** Opened from a scanned label or a team invite: go there, with home left behind for "back". */
 export function openStartParam(router: ReturnType<typeof createBrowserRouter>): void {
-  const token = tokenFromStartParam(WebApp.initDataUnsafe?.start_param);
+  const param = WebApp.initDataUnsafe?.start_param;
+  const token = tokenFromStartParam(param);
   if (token) {
     void router.navigate(`/qr/${token}`);
+    return;
+  }
+  const invite = inviteFromStartParam(param);
+  if (invite) {
+    void router.navigate(`/join/${invite}`);
   }
 }

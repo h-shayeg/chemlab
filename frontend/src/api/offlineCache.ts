@@ -58,8 +58,14 @@ async function dropOtherAccounts(ownKey: string): Promise<void> {
 
 export function shouldSave(query: Query): boolean {
   const [scope, kind] = query.queryKey;
-  // Search results pile up, the invite count goes stale and these links expire within minutes.
-  if (scope === "search" || scope === "invite" || (scope === "qr" && kind !== "image")) {
+  // Search results pile up, the invite count goes stale, these links expire within minutes
+  // and a team invite's key holds its token.
+  if (
+    scope === "search" ||
+    scope === "invite" ||
+    scope === "join" ||
+    (scope === "qr" && kind !== "image")
+  ) {
     return false;
   }
   if (scope === "gate" && !(query.state.data as { member?: boolean } | undefined)?.member) {

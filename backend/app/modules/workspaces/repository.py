@@ -116,7 +116,8 @@ async def list_for_user(
         select(Workspace, WorkspaceMember.role)
         .join(WorkspaceMember, WorkspaceMember.workspace_id == Workspace.id)
         .where(WorkspaceMember.user_id == user_id)
-        .order_by(Workspace.created_at.asc())
+        # The personal workspace first: it is the one the app opens until another is chosen.
+        .order_by(Workspace.kind != "personal", Workspace.created_at, Workspace.id)
     )
     result = await session.execute(stmt)
     return [(ws, Role(role)) for ws, role in result.all()]

@@ -108,6 +108,30 @@ export function createRoutes(): RouteObject[] {
           },
         },
         {
+          path: "/workspaces",
+          lazy: {
+            Component: async () => (await import("./features/team/WorkspacesPage")).WorkspacesPage,
+          },
+        },
+        {
+          path: "/workspaces/new",
+          lazy: {
+            Component: async () => (await import("./features/team/NewTeamPage")).NewTeamPage,
+          },
+        },
+        {
+          path: "/team",
+          lazy: {
+            Component: async () => (await import("./features/team/TeamPage")).TeamPage,
+          },
+        },
+        {
+          path: "/join/:token",
+          lazy: {
+            Component: async () => (await import("./features/team/JoinPage")).JoinPage,
+          },
+        },
+        {
           path: "/qr/:token",
           lazy: {
             Component: async () => (await import("./features/qr/QrOpenPage")).QrOpenPage,

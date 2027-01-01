@@ -102,3 +102,28 @@ class WorkspaceMember(CreatedAtMixin, Base):
         index=True,
     )
     role: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class WorkspaceInvite(IdMixin, CreatedAtMixin, Base):
+    """A single-use link that adds one person to a team workspace."""
+
+    __tablename__ = "workspace_invites"
+    __table_args__ = (
+        CheckConstraint("role IN ('admin','member','viewer')", name="role"),
+        UniqueConstraint("token_hash"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # Only the hash is kept: reading the database must not be enough to join a team.
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_by: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    used_by: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

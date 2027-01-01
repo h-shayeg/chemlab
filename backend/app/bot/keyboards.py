@@ -14,3 +14,13 @@ def start_keyboard(webapp_url: str) -> InlineKeyboardMarkup:
             ]
         ]
     )
+
+
+JOIN_BUTTON_TEXT = "دیدن دعوت و پیوستن"
+
+
+def join_keyboard(webapp_url: str, token: str) -> InlineKeyboardMarkup:
+    url = f"{webapp_url.rstrip('/')}/join/{token}"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text=JOIN_BUTTON_TEXT, web_app=WebAppInfo(url=url))]]
+    )
