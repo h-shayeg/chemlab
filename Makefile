@@ -44,7 +44,7 @@ api-check: gen-api
 > @git diff --exit-code -- frontend/openapi.json frontend/src/api/schema.d.ts || { echo "API types are stale: run make gen-api and commit"; exit 1; }
 
 dev-init-data:
-> @set -e; set -a; . ./.env; set +a; DATA=$$(cd backend && uv run python scripts/make_init_data.py --first-name Hadi); printf "VITE_DEV_INIT_DATA='%s'\n" "$$DATA" > frontend/.env.development.local
+> @set -e; set -a; . ./.env; set +a; DATA=$$(cd backend && uv run python scripts/make_init_data.py --first-name Dev); printf "VITE_DEV_INIT_DATA='%s'\n" "$$DATA" > frontend/.env.development.local
 
 check:
 > @if $(MAKE) --no-print-directory lint && $(MAKE) --no-print-directory test && $(MAKE) --no-print-directory api-check && $(MAKE) --no-print-directory fe-check; then echo "CHECK: PASS"; else echo "CHECK: FAIL"; exit 1; fi
