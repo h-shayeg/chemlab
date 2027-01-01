@@ -16,11 +16,16 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, CreatedAtMixin, IdMixin, UpdatedAtMixin
+from app.core.ids import new_ref_code
 
 
 class User(IdMixin, CreatedAtMixin, Base):
     __tablename__ = "users"
-    __table_args__ = (UniqueConstraint("telegram_id"),)
+    __table_args__ = (
+        UniqueConstraint("telegram_id"),
+        UniqueConstraint("ref_code"),
+        CheckConstraint("referred_by_user_id <> id", name="not_self_referred"),
+    )
 
     telegram_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     username: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -42,6 +47,14 @@ class User(IdMixin, CreatedAtMixin, Base):
     last_seen_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
+    )
+    ref_code: Mapped[str] = mapped_column(Text, nullable=False, default=new_ref_code)
+    # Written only by the INSERT that creates the user, never updated afterwards.
+    referred_by_user_id: Mapped[UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
 
 

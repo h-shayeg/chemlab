@@ -9,10 +9,19 @@ from app.modules.workspaces.models import User, Workspace, WorkspaceMember
 from app.modules.workspaces.schemas import TelegramUserIn
 
 
-async def upsert_user(session: AsyncSession, data: TelegramUserIn) -> User:
+async def upsert_user(
+    session: AsyncSession,
+    data: TelegramUserIn,
+    ref_code: str | None = None,
+) -> User:
+    referrer_id = None
+    if ref_code is not None:
+        referrer_id = select(User.id).where(User.ref_code == ref_code).scalar_subquery()
     stmt = (
         pg_insert(User)
         .values(
+            # Not in set_ below: an existing user never gets or changes a referrer.
+            referred_by_user_id=referrer_id,
             telegram_id=data.telegram_id,
             username=data.username,
             first_name=data.first_name,
