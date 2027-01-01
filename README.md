@@ -48,7 +48,7 @@ cd backend && uv sync && cd ..
 make check
 ```
 
-This runs the linters, type checks, and the backend and frontend tests. It needs Docker for the test database.
+This runs the linters, type checks, and the backend and frontend tests. It needs Docker for the test database, and the Pango libraries for PDF reports (on Ubuntu or Debian: `sudo apt-get install libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0`).
 
 ## Stack
 
@@ -63,7 +63,7 @@ This runs the linters, type checks, and the backend and frontend tests. It needs
 - [Contributing](CONTRIBUTING.md)
 - [Reporting a security problem](SECURITY.md)
 
-`GEMINI.md`, `scripts/task.sh` and `docs/tasks/` are from the early, AI-assisted development of the project and are kept as a record.
+`docs/history/` holds the original plan and the prompts from the early, AI-assisted development. It is kept as a record and is out of date.
 
 ## License
 
