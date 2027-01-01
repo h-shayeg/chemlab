@@ -1,0 +1,67 @@
+# Production overrides: docker compose -f compose.yml -f compose.prod.yml
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-database-env: &database-env
+  APP_ENV: prod
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-chemlab}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-chemlab}
+  REDIS_URL: redis://redis:6379/0
+
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    mem_limit: 1g
+    logging: *logging
+
+  redis:
+    mem_limit: 256m
+    logging: *logging
+
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    env_file: [.env]
+    environment: *database-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+    restart: "no"
+    logging: *logging
+
+  api:
+    env_file: [.env]
+    environment: *database-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 1g
+    logging: *logging
+
+  bot:
+    env_file: [.env]
+    environment: *database-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 512m
+    logging: *logging
+
+  caddy:
+    build:
+      context: ./frontend
+      dockerfile: ../infra/caddy/Dockerfile
+    image: chemlab-caddy
+    environment:
+      # Empty means a public Let's Encrypt certificate (and a local one for localhost).
+      CADDY_TLS: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    mem_limit: 256m
+    logging: *logging

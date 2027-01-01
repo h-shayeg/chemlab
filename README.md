@@ -11,3 +11,6 @@ cd backend && uv sync
 cd .. && make check
 make patch T=Txx
 ```
+
+## Production
+Server install, updates, backup and restore: [docs/DEPLOY.md](docs/DEPLOY.md).
