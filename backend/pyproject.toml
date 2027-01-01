@@ -3,6 +3,7 @@ name = "chemlab-backend"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "aioboto3>=15.5.0",
     "aiogram>=3.34.0",
     "alembic>=1.20.1",
     "asyncpg>=0.32.0",
@@ -59,3 +60,7 @@ name = "Core must not import modules"
 type = "forbidden"
 source_modules = ["app.core"]
 forbidden_modules = ["app.modules"]
+
+[[tool.mypy.overrides]]
+module = ["aioboto3.*", "botocore.*"]
+ignore_missing_imports = true

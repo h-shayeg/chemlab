@@ -28,6 +28,8 @@ fi
 jwt_secret="$(openssl rand -hex 32)"
 webhook_secret="$(openssl rand -hex 32)"
 db_password="$(openssl rand -hex 24)"
+s3_access_key="$(openssl rand -hex 12)"
+s3_secret_key="$(openssl rand -hex 32)"
 
 umask 077
 cat >.env <<ENV
@@ -40,6 +42,8 @@ TELEGRAM_BOT_USERNAME=$bot_username
 TELEGRAM_WEBHOOK_SECRET=$webhook_secret
 JWT_SECRET=$jwt_secret
 POSTGRES_PASSWORD=$db_password
+S3_ACCESS_KEY=$s3_access_key
+S3_SECRET_KEY=$s3_secret_key
 REQUIRED_CHANNEL_ID=$channel
 CHANNEL_URL=$channel_url
 ENV

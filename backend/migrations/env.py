@@ -7,6 +7,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 import app.modules.lab.models  # noqa: F401
+import app.modules.storage.models  # noqa: F401
 import app.modules.workspaces.models  # noqa: F401
 from app.core.config import get_settings
 from app.core.db import Base

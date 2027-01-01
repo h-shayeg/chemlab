@@ -286,7 +286,7 @@ modules/<name>/
 | worker | همان image، `arq app.worker.WorkerSettings` | تسک‌های پس‌زمینه و cron | ندارد | ندارد |
 | postgres | `postgres:16-alpine` | دیتابیس | ۵۴۳۲ فقط شبکه داخلی | pg\_data |
 | redis | `redis:7-alpine` با `--appendonly yes` | کش، rate limit، صف ARQ | ۶۳۷۹ داخلی | redis\_data |
-| minio | `minio/minio` با `profiles: [minio]` | S3 محلی در dev و در صورت نیاز prod | ۹۰۰۰ داخلی | minio\_data |
+| storage | `chrislusf/seaweedfs` | ذخیره‌ساز S3 روی همان سرور (dev و prod) | ۸۳۳۳ داخلی | storage\_data |
 
 **قواعد Compose**
 
@@ -303,7 +303,7 @@ modules/<name>/
 - بقیه → `root /srv/web` با `try_files {path} /index.html` و `file_server`
 - assetهای hash‌دار: `Cache-Control: public, max-age=31536000, immutable`؛ `index.html`: `no-cache`
 - هدر `X-Frame-Options` گذاشته نمی‌شود، چون Telegram Web مینی‌اپ را در iframe باز می‌کند.
-- اگر MinIO در prod استفاده شود: `files.{$DOMAIN}` → `reverse_proxy minio:9000` تا URLهای presigned عمومی باشند.
+- فایل‌ها: Caddy مسیر `/{S3_BUCKET}/*` را به `storage:8333` می‌دهد تا URLهای presigned روی همان دامنه باشند.
 
 ## ۶. احراز هویت و قفل کانال
 
@@ -391,7 +391,7 @@ class StorageProvider(Protocol):
 | آروان Object Storage | دیتاسنتر تهران یا تبریز، پرداخت ریالی، نزدیک به کاربر ایرانی | endpoint مثل `s3.ir-thr-at1.arvanstorage.com`؛ دسترسی بین‌المللی ممکن است در اختلال‌های شبکه قطع شود |
 | Cloudflare R2 | بدون هزینه خروجی داده | پرداخت ارزی؛ برخی IPهای Cloudflare در ایران کند هستند |
 
-پیشنهاد: فاز ۱ و ۲ با MinIO. وقتی حجم یا تعداد کاربر بالا رفت، با تغییر env و یک اسکریپت `rclone sync` به آروان مهاجرت کنید. [مرجع endpointهای آروان در rclone](https://data-programs.gitbook.io/singularity/zh/cli-reference/storage/update/s3/arvancloud)
+**انتخاب T15:** SeaweedFS روی همان VPS (سرویس `storage` در compose)، چون مخزن نسخه رایگان MinIO بایگانی شده و دیگر به‌روزرسانی نمی‌شود. پیشنهاد قبلی: فاز ۱ و ۲ با MinIO. وقتی حجم یا تعداد کاربر بالا رفت، با تغییر env و یک اسکریپت `rclone sync` به آروان مهاجرت کنید. [مرجع endpointهای آروان در rclone](https://data-programs.gitbook.io/singularity/zh/cli-reference/storage/update/s3/arvancloud)
 
 ## ۸. Billing و پرداخت کارت‌به‌کارت
 
