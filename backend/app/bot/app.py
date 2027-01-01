@@ -4,7 +4,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 from aiohttp import web
 
-from app.bot import handlers
+from app.bot.handlers import make_router
 from app.core.config import Settings
 
 ALLOWED_UPDATES: list[str] = ["message", "callback_query", "chat_member", "my_chat_member"]
@@ -18,9 +18,7 @@ class WebhookArgs(TypedDict):
 
 def build_dispatcher() -> Dispatcher:
     dp = Dispatcher()
-    if handlers.router.parent_router is not None:
-        handlers.router._parent_router = None
-    dp.include_router(handlers.router)
+    dp.include_router(make_router())
     return dp
 
 

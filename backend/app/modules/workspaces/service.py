@@ -9,8 +9,17 @@ from app.modules.workspaces.schemas import SignInOut, TelegramUserIn, UserOut, W
 PERSONAL_WORKSPACE_NAME = "آزمایشگاه من"
 
 
-async def sign_in(uow: UnitOfWork, data: TelegramUserIn) -> SignInOut:
-    user = await repository.upsert_user(uow.session, data)
+async def register_referred_user(uow: UnitOfWork, data: TelegramUserIn, ref_code: str) -> None:
+    """Record who invited a bot user; the workspace is created at first Mini App sign-in."""
+    await repository.upsert_user(uow.session, data, ref_code)
+
+
+async def sign_in(
+    uow: UnitOfWork,
+    data: TelegramUserIn,
+    ref_code: str | None = None,
+) -> SignInOut:
+    user = await repository.upsert_user(uow.session, data, ref_code)
     if user.is_blocked:
         raise Forbidden("User is blocked")
 
