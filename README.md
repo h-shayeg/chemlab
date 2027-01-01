@@ -16,10 +16,11 @@ Lab work is kept as **workspace → project → sample → test run**. Repeating
 - Charts of XRD and FTIR instrument files on the test run page
 - Word and PDF reports
 - Team workspaces with roles and single-use invite links
+- Admin panel: totals, user search and blocking, storage limits and app settings
 
 ## State
 
-In development, with no public server yet. It runs locally and is covered by automated tests. The production scripts exist but have not been used on a real server, and the app has not been tried inside a real Telegram client yet. Not built yet: an admin panel.
+In development, with no public server yet. It runs locally and is covered by automated tests. The production scripts exist but have not been used on a real server, and the app has not been tried inside a real Telegram client yet.
 
 ## Run it locally
 

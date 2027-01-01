@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.lab.models import Project
+from app.modules.lab.models import Project, Sample, TestRun
 
 
 async def get(
@@ -59,3 +59,13 @@ async def soft_delete(
         .values(deleted_at=func.now())
     )
     await session.execute(stmt)
+
+
+async def count_records(session: AsyncSession) -> tuple[int, int, int]:
+    """Projects, samples and runs of all workspaces, without the deleted ones."""
+    counts = [
+        select(func.count()).select_from(model).where(model.deleted_at.is_(None)).scalar_subquery()
+        for model in (Project, Sample, TestRun)
+    ]
+    row = (await session.execute(select(*counts))).one()
+    return row[0], row[1], row[2]

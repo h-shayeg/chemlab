@@ -14,10 +14,11 @@ export const TEST_WORKSPACE_ID = "01950000-0000-7000-8000-000000000002";
 interface RenderOptions {
   role?: Role;
   kind?: "personal" | "team";
+  admin?: boolean;
 }
 
 export async function renderRoute(path: string, options: RenderOptions = {}) {
-  const { role = "owner", kind = "personal" } = options;
+  const { role = "owner", kind = "personal", admin = false } = options;
   setToken("tok-test", 3600);
   const queryClient = createQueryClient();
   const router = createMemoryRouter(createRoutes(), { initialEntries: [path] });
@@ -33,7 +34,7 @@ export async function renderRoute(path: string, options: RenderOptions = {}) {
       telegram_id: 12345,
       username: "hadi",
       first_name: "Hadi",
-      is_platform_admin: false,
+      is_platform_admin: admin,
     },
     workspaces: [workspace],
     workspace,

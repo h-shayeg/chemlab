@@ -95,3 +95,21 @@ async def set_override(
 async def remove_override(uow: UnitOfWork, workspace_id: UUID, feature_key: str) -> None:
     await repository.delete_override(uow.session, workspace_id, feature_key)
     invalidate(uow, workspace_id)
+
+
+async def defaults(uow: UnitOfWork) -> Entitlements:
+    """What a workspace gets without a plan or override of its own. Not cached."""
+    return Entitlements(await repository.plan_features(uow.session, FREE_PLAN))
+
+
+async def set_default(uow: UnitOfWork, feature_key: str, value: int | bool) -> None:
+    """Change the free plan. Other workspaces' caches catch up within a minute."""
+    default = (await repository.plan_features(uow.session, FREE_PLAN)).get(feature_key)
+    if type(value) is not type(default) or value < 0:
+        raise BadRequest("Unknown feature or wrong kind of value")
+    await repository.set_plan_feature(uow.session, FREE_PLAN, feature_key, value)
+
+
+async def overrides(uow: UnitOfWork, workspace_id: UUID) -> Entitlements:
+    """Only the workspace's own unexpired values."""
+    return Entitlements(await repository.overrides(uow.session, workspace_id))

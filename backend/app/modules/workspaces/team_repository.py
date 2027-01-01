@@ -136,3 +136,12 @@ async def delete_pending_invites_by(
             WorkspaceInvite.used_at.is_(None),
         )
     )
+
+
+async def delete_all_pending_invites_by(session: AsyncSession, creator_id: UUID) -> None:
+    await session.execute(
+        delete(WorkspaceInvite).where(
+            WorkspaceInvite.created_by == creator_id,
+            WorkspaceInvite.used_at.is_(None),
+        )
+    )

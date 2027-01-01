@@ -244,6 +244,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_api_v1_admin_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["list_users_api_v1_admin_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User */
+        get: operations["get_user_api_v1_admin_users__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Blocked */
+        put: operations["set_blocked_api_v1_admin_users__user_id__blocked_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workspaces/{workspace_id}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Workspace Limits */
+        put: operations["set_workspace_limits_api_v1_admin_workspaces__workspace_id__limits_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get App Settings */
+        get: operations["get_app_settings_api_v1_admin_settings_get"];
+        /** Put App Settings */
+        put: operations["put_app_settings_api_v1_admin_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{ws}/projects": {
         parameters: {
             query?: never;
@@ -715,6 +818,61 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminUserOut */
+        AdminUserOut: {
+            user: components["schemas"]["UserSummary"];
+            /** Invited Count */
+            invited_count: number;
+            /** Workspaces */
+            workspaces: components["schemas"]["AdminWorkspaceOut"][];
+        };
+        /** AdminWorkspaceOut */
+        AdminWorkspaceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            role: components["schemas"]["Role"];
+            /** Storage Used Bytes */
+            storage_used_bytes: number;
+            /** Member Count */
+            member_count: number;
+            /** Storage Quota Bytes */
+            storage_quota_bytes: number;
+            /** Storage Quota Override Bytes */
+            storage_quota_override_bytes: number | null;
+            /** Channel Gate Exempt */
+            channel_gate_exempt: boolean;
+        };
+        /** AppSettingsIn */
+        AppSettingsIn: {
+            /** Storage Quota Bytes */
+            storage_quota_bytes: number;
+            /** Team Members Max */
+            team_members_max: number;
+            /** Teams Per User Max */
+            teams_per_user_max: number;
+            /** Channel Gate Required */
+            channel_gate_required: boolean;
+        };
+        /** AppSettingsOut */
+        AppSettingsOut: {
+            /** Storage Quota Bytes */
+            storage_quota_bytes: number;
+            /** Team Members Max */
+            team_members_max: number;
+            /** Teams Per User Max */
+            teams_per_user_max: number;
+            /** Channel Gate Required */
+            channel_gate_required: boolean;
+            /** Channel Configured */
+            channel_configured: boolean;
+        };
         /** AssignIn */
         AssignIn: {
             /** Sample Id */
@@ -737,6 +895,11 @@ export interface components {
             user: components["schemas"]["UserOut"];
             /** Workspaces */
             workspaces: components["schemas"]["WorkspaceOut"][];
+        };
+        /** BlockedIn */
+        BlockedIn: {
+            /** Blocked */
+            blocked: boolean;
         };
         /** DownloadOut */
         DownloadOut: {
@@ -892,6 +1055,13 @@ export interface components {
         Page_SearchHitOut_: {
             /** Items */
             items: components["schemas"]["SearchHitOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[UserSummary] */
+        Page_UserSummary_: {
+            /** Items */
+            items: components["schemas"]["UserSummary"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -1433,6 +1603,27 @@ export interface components {
              */
             scans: number;
         };
+        /** StatsOut */
+        StatsOut: {
+            /** Users */
+            users: number;
+            /** New Users 7D */
+            new_users_7d: number;
+            /** Active Users 7D */
+            active_users_7d: number;
+            /** Blocked Users */
+            blocked_users: number;
+            /** Teams */
+            teams: number;
+            /** Projects */
+            projects: number;
+            /** Samples */
+            samples: number;
+            /** Runs */
+            runs: number;
+            /** Storage Used Bytes */
+            storage_used_bytes: number;
+        };
         /** SynthesisConditions */
         SynthesisConditions: {
             /** Temperature C */
@@ -1538,6 +1729,36 @@ export interface components {
             /** Is Platform Admin */
             is_platform_admin: boolean;
         };
+        /**
+         * UserSummary
+         * @description A user as the platform admin sees one.
+         */
+        UserSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Telegram Id */
+            telegram_id: number;
+            /** Username */
+            username: string | null;
+            /** First Name */
+            first_name: string | null;
+            /** Last Name */
+            last_name: string | null;
+            /** Is Platform Admin */
+            is_platform_admin: boolean;
+            /** Is Blocked */
+            is_blocked: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1550,6 +1771,19 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * WorkspaceLimitsIn
+         * @description The whole state: what is left out goes back to the default.
+         */
+        WorkspaceLimitsIn: {
+            /** Storage Quota Bytes */
+            storage_quota_bytes?: number | null;
+            /**
+             * Channel Gate Exempt
+             * @default false
+             */
+            channel_gate_exempt: boolean;
         };
         /** WorkspaceOut */
         WorkspaceOut: {
@@ -2034,6 +2268,207 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WorkspaceOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stats_api_v1_admin_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsOut"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_admin_users_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UserSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_api_v1_admin_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_blocked_api_v1_admin_users__user_id__blocked_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_workspace_limits_api_v1_admin_workspaces__workspace_id__limits_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceLimitsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_app_settings_api_v1_admin_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSettingsOut"];
+                };
+            };
+        };
+    };
+    put_app_settings_api_v1_admin_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

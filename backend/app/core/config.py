@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     telegram_bot_username: str = ""
     telegram_legacy_bot_tokens: str = ""
     telegram_webhook_secret: str = ""
+    # Comma-separated Telegram user ids that may open the admin panel.
+    admin_telegram_ids: str = ""
     webapp_url: str = ""
     auth_max_age_seconds: int = 86400
     rate_limit_auth_per_min: int = 10
@@ -44,6 +46,11 @@ class Settings(BaseSettings):
         if self.telegram_legacy_bot_tokens:
             tokens.extend(t.strip() for t in self.telegram_legacy_bot_tokens.split(","))
         return [t for t in tokens if t]
+
+    @property
+    def admin_ids(self) -> frozenset[int]:
+        parts = (part.strip() for part in self.admin_telegram_ids.split(","))
+        return frozenset(int(part) for part in parts if part.isdecimal())
 
     @property
     def bot_username(self) -> str:

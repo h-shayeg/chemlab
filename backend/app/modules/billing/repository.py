@@ -70,3 +70,15 @@ async def delete_override(session: AsyncSession, workspace_id: UUID, feature_key
             EntitlementOverride.feature_key == feature_key,
         )
     )
+
+
+async def set_plan_feature(
+    session: AsyncSession, plan_code: str, feature_key: str, value: Any
+) -> None:
+    stmt = insert(PlanFeature).values(plan_code=plan_code, feature_key=feature_key, value=value)
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[PlanFeature.plan_code, PlanFeature.feature_key],
+            set_={"value": stmt.excluded.value},
+        )
+    )

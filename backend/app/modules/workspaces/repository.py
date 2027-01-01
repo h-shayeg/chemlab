@@ -1,12 +1,13 @@
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import ColumnElement, func, or_, select, text, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import Role
 from app.modules.workspaces.models import User, Workspace, WorkspaceMember
-from app.modules.workspaces.schemas import TelegramUserIn
+from app.modules.workspaces.schemas import TelegramUserIn, UserTotals
 
 
 async def upsert_user(
@@ -171,3 +172,88 @@ async def release_storage_used(session: AsyncSession, workspace_id: UUID, size: 
         .values(storage_used_bytes=func.greatest(Workspace.storage_used_bytes - size, 0))
     )
     await session.execute(stmt)
+
+
+async def get_access(
+    session: AsyncSession, workspace_id: UUID, user_id: UUID
+) -> tuple[Role, bool] | None:
+    """The member's role and whether the account is blocked; None for a non-member."""
+    stmt = (
+        select(WorkspaceMember.role, User.is_blocked)
+        .join(User, User.id == WorkspaceMember.user_id)
+        .where(
+            WorkspaceMember.workspace_id == workspace_id,
+            WorkspaceMember.user_id == user_id,
+        )
+    )
+    row = (await session.execute(stmt)).first()
+    return None if row is None else (Role(row.role), row.is_blocked)
+
+
+async def search_users(
+    session: AsyncSession,
+    query: str,
+    telegram_id: int | None,
+    limit: int,
+    after: tuple[datetime, UUID] | None,
+) -> list[User]:
+    stmt = select(User)
+    if query:
+        # The typed text is matched literally: % and _ are not wildcards here.
+        escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        full_name = func.concat_ws(" ", User.first_name, User.last_name)
+        matches: list[ColumnElement[bool]] = [
+            User.username.ilike(pattern, escape="\\"),
+            full_name.ilike(pattern, escape="\\"),
+        ]
+        if telegram_id is not None:
+            matches.append(User.telegram_id == telegram_id)
+        stmt = stmt.where(or_(*matches))
+    if after is not None:
+        stmt = stmt.where(tuple_(User.created_at, User.id) < after)
+    stmt = stmt.order_by(User.created_at.desc(), User.id.desc()).limit(limit)
+    return list((await session.execute(stmt)).scalars())
+
+
+async def member_counts(session: AsyncSession, workspace_ids: list[UUID]) -> dict[UUID, int]:
+    stmt = (
+        select(WorkspaceMember.workspace_id, func.count())
+        .where(WorkspaceMember.workspace_id.in_(workspace_ids))
+        .group_by(WorkspaceMember.workspace_id)
+    )
+    return {workspace_id: count for workspace_id, count in await session.execute(stmt)}
+
+
+async def get_kind(session: AsyncSession, workspace_id: UUID) -> str | None:
+    stmt = select(Workspace.kind).where(Workspace.id == workspace_id)
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def user_totals(session: AsyncSession, since: datetime) -> UserTotals:
+    users = (
+        await session.execute(
+            select(
+                func.count(),
+                func.count().filter(User.created_at >= since),
+                func.count().filter(User.last_seen_at >= since),
+                func.count().filter(User.is_blocked),
+            ).select_from(User)
+        )
+    ).one()
+    teams, used = (
+        await session.execute(
+            select(
+                func.count().filter(Workspace.kind == "team"),
+                func.coalesce(func.sum(Workspace.storage_used_bytes), 0),
+            ).select_from(Workspace)
+        )
+    ).one()
+    return UserTotals(
+        users=users[0],
+        new_users_7d=users[1],
+        active_users_7d=users[2],
+        blocked_users=users[3],
+        teams=teams,
+        storage_used_bytes=int(used),
+    )

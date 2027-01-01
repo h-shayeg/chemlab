@@ -6,7 +6,13 @@ from app.core.pagination import Page, clamp_limit, decode_cursor, encode_cursor
 from app.core.uow import UnitOfWork
 from app.modules.lab import repository
 from app.modules.lab.models import Project
-from app.modules.lab.schemas import ProjectIn, ProjectOut, ProjectPatch, ProjectStatus
+from app.modules.lab.schemas import (
+    ProjectIn,
+    ProjectOut,
+    ProjectPatch,
+    ProjectStatus,
+    RecordTotals,
+)
 
 
 async def create_project(
@@ -99,3 +105,9 @@ async def delete_project(
         raise NotFound("Project not found")
     await repository.soft_delete(uow.session, ctx.workspace_id, project_id)
     await uow.session.refresh(project)
+
+
+async def count_records(uow: UnitOfWork) -> RecordTotals:
+    """For the platform admin: totals across every workspace."""
+    projects, samples, runs = await repository.count_records(uow.session)
+    return RecordTotals(projects=projects, samples=samples, runs=runs)

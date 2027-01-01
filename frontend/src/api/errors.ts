@@ -64,6 +64,13 @@ export function unwrap<T>(result: FetchResult<T>): T {
   return result.data;
 }
 
+/** For answers with no body (204): throws the server's error, otherwise nothing. */
+export function unwrapEmpty(result: FetchResult<unknown>): void {
+  if (result.error !== undefined || !result.response.ok) {
+    unwrap(result);
+  }
+}
+
 /** The server said this account may not see the thing, so a saved copy must not stay on screen. */
 export function isRefused(error: unknown): boolean {
   return error instanceof ApiError && [401, 403, 404, 410].includes(error.status);

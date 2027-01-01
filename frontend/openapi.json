@@ -709,6 +709,327 @@
         ]
       }
     },
+    "/api/v1/admin/stats": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Stats",
+        "operationId": "get_stats_api_v1_admin_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "List Users",
+        "operationId": "list_users_api_v1_admin_users_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[^\\x00]*$",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_UserSummary_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get User",
+        "operationId": "get_user_api_v1_admin_users__user_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}/blocked": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Set Blocked",
+        "operationId": "set_blocked_api_v1_admin_users__user_id__blocked_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/workspaces/{workspace_id}/limits": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Set Workspace Limits",
+        "operationId": "set_workspace_limits_api_v1_admin_workspaces__workspace_id__limits_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceLimitsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get App Settings",
+        "operationId": "get_app_settings_api_v1_admin_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSettingsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Put App Settings",
+        "operationId": "put_app_settings_api_v1_admin_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/w/{ws}/projects": {
       "get": {
         "tags": [
@@ -3158,6 +3479,164 @@
   },
   "components": {
     "schemas": {
+      "AdminUserOut": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "invited_count": {
+            "type": "integer",
+            "title": "Invited Count"
+          },
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/AdminWorkspaceOut"
+            },
+            "type": "array",
+            "title": "Workspaces"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user",
+          "invited_count",
+          "workspaces"
+        ],
+        "title": "AdminUserOut"
+      },
+      "AdminWorkspaceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "storage_used_bytes": {
+            "type": "integer",
+            "title": "Storage Used Bytes"
+          },
+          "member_count": {
+            "type": "integer",
+            "title": "Member Count"
+          },
+          "storage_quota_bytes": {
+            "type": "integer",
+            "title": "Storage Quota Bytes"
+          },
+          "storage_quota_override_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Quota Override Bytes"
+          },
+          "channel_gate_exempt": {
+            "type": "boolean",
+            "title": "Channel Gate Exempt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "role",
+          "storage_used_bytes",
+          "member_count",
+          "storage_quota_bytes",
+          "storage_quota_override_bytes",
+          "channel_gate_exempt"
+        ],
+        "title": "AdminWorkspaceOut"
+      },
+      "AppSettingsIn": {
+        "properties": {
+          "storage_quota_bytes": {
+            "type": "integer",
+            "maximum": 10995116277760.0,
+            "minimum": 0.0,
+            "title": "Storage Quota Bytes"
+          },
+          "team_members_max": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Team Members Max"
+          },
+          "teams_per_user_max": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Teams Per User Max"
+          },
+          "channel_gate_required": {
+            "type": "boolean",
+            "title": "Channel Gate Required"
+          }
+        },
+        "type": "object",
+        "required": [
+          "storage_quota_bytes",
+          "team_members_max",
+          "teams_per_user_max",
+          "channel_gate_required"
+        ],
+        "title": "AppSettingsIn"
+      },
+      "AppSettingsOut": {
+        "properties": {
+          "storage_quota_bytes": {
+            "type": "integer",
+            "maximum": 10995116277760.0,
+            "minimum": 0.0,
+            "title": "Storage Quota Bytes"
+          },
+          "team_members_max": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Team Members Max"
+          },
+          "teams_per_user_max": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Teams Per User Max"
+          },
+          "channel_gate_required": {
+            "type": "boolean",
+            "title": "Channel Gate Required"
+          },
+          "channel_configured": {
+            "type": "boolean",
+            "title": "Channel Configured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "storage_quota_bytes",
+          "team_members_max",
+          "teams_per_user_max",
+          "channel_gate_required",
+          "channel_configured"
+        ],
+        "title": "AppSettingsOut"
+      },
       "AssignIn": {
         "properties": {
           "sample_id": {
@@ -3224,6 +3703,19 @@
           "workspaces"
         ],
         "title": "AuthOut"
+      },
+      "BlockedIn": {
+        "properties": {
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blocked"
+        ],
+        "title": "BlockedIn"
       },
       "DownloadOut": {
         "properties": {
@@ -3718,6 +4210,33 @@
           "items"
         ],
         "title": "Page[SearchHitOut]"
+      },
+      "Page_UserSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UserSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Page[UserSummary]"
       },
       "PresignIn": {
         "properties": {
@@ -5086,6 +5605,59 @@
         "title": "Spectrum",
         "description": "One curve, ready for a chart: x ascends and both lists have the same length."
       },
+      "StatsOut": {
+        "properties": {
+          "users": {
+            "type": "integer",
+            "title": "Users"
+          },
+          "new_users_7d": {
+            "type": "integer",
+            "title": "New Users 7D"
+          },
+          "active_users_7d": {
+            "type": "integer",
+            "title": "Active Users 7D"
+          },
+          "blocked_users": {
+            "type": "integer",
+            "title": "Blocked Users"
+          },
+          "teams": {
+            "type": "integer",
+            "title": "Teams"
+          },
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "storage_used_bytes": {
+            "type": "integer",
+            "title": "Storage Used Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "users",
+          "new_users_7d",
+          "active_users_7d",
+          "blocked_users",
+          "teams",
+          "projects",
+          "samples",
+          "runs",
+          "storage_used_bytes"
+        ],
+        "title": "StatsOut"
+      },
       "SynthesisConditions": {
         "properties": {
           "temperature_c": {
@@ -5366,6 +5938,91 @@
         ],
         "title": "UserOut"
       },
+      "UserSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "telegram_id": {
+            "type": "integer",
+            "title": "Telegram Id"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "is_platform_admin": {
+            "type": "boolean",
+            "title": "Is Platform Admin"
+          },
+          "is_blocked": {
+            "type": "boolean",
+            "title": "Is Blocked"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "telegram_id",
+          "username",
+          "first_name",
+          "last_name",
+          "is_platform_admin",
+          "is_blocked",
+          "created_at",
+          "last_seen_at"
+        ],
+        "title": "UserSummary",
+        "description": "A user as the platform admin sees one."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -5405,6 +6062,31 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorkspaceLimitsIn": {
+        "properties": {
+          "storage_quota_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10995116277760.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Quota Bytes"
+          },
+          "channel_gate_exempt": {
+            "type": "boolean",
+            "title": "Channel Gate Exempt",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "WorkspaceLimitsIn",
+        "description": "The whole state: what is left out goes back to the default."
       },
       "WorkspaceOut": {
         "properties": {
