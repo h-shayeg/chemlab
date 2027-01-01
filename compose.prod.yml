@@ -61,6 +61,15 @@ services:
     mem_limit: 512m
     logging: *logging
 
+  worker:
+    env_file: [.env]
+    environment: *database-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 512m
+    logging: *logging
+
   caddy:
     build:
       context: ./frontend

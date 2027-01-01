@@ -111,6 +111,17 @@ async def get_sample(
     return SampleOut.model_validate(sample)
 
 
+async def list_recent_samples(
+    uow: UnitOfWork,
+    ctx: WorkspaceCtx,
+    limit: int,
+) -> list[SampleOut]:
+    """Newest samples across all active projects."""
+    ctx.require(Role.viewer)
+    rows = await sample_repository.list_recent_active(uow.session, ctx.workspace_id, limit)
+    return [SampleOut.model_validate(row) for row in rows]
+
+
 async def list_samples(
     uow: UnitOfWork,
     ctx: WorkspaceCtx,

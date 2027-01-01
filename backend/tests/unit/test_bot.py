@@ -4,7 +4,8 @@ from aiogram.types import InlineKeyboardMarkup, Update
 from aiohttp.test_utils import TestClient, TestServer
 
 from app.bot.app import ALLOWED_UPDATES, build_dispatcher, build_web_app, webhook_args
-from app.bot.handlers import START_BUTTON_TEXT, START_TEXT, handle_start, start_keyboard
+from app.bot.handlers import START_TEXT, handle_start
+from app.bot.keyboards import START_BUTTON_TEXT, start_keyboard
 from app.core import gate
 from app.core.config import Settings, get_settings
 from tests.fakes import FakeRedis

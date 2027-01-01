@@ -29,6 +29,18 @@ def _safe_name(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._")[-100:] or "file"
 
 
+class FileDeleted(NotFound):
+    default_message = "File was deleted"
+
+
+class AlreadyAttached(Conflict):
+    default_message = "File is already attached"
+
+
+class ProjectArchived(Conflict):
+    default_message = "Project is archived"
+
+
 def _quota_exceeded(used: int, quota: int) -> QuotaExceeded:
     return QuotaExceeded(
         "Not enough storage space",
@@ -70,7 +82,7 @@ async def presign(
     sample = await sample_service.get_sample(uow, ctx, sample_id)
     project = await project_service.get_project(uow, ctx, sample.project_id)
     if project.status == "archived":
-        raise Conflict("Project is archived")
+        raise ProjectArchived()
 
     # The workspace lock keeps two parallel requests from both taking the last free space.
     used = await workspaces_service.lock_storage_used(uow, ctx.workspace_id)
@@ -138,6 +150,110 @@ async def confirm(
     file.confirmed_at = func.now()
     await uow.session.flush()
     await uow.session.refresh(file)
+    return FileOut.model_validate(file)
+
+
+async def ingest_bot_file(
+    uow: UnitOfWork,
+    ctx: WorkspaceCtx,
+    storage: StorageProvider,
+    *,
+    source_ref: str,
+    original_name: str,
+    mime_type: str,
+    data: bytes,
+) -> FileOut:
+    """Save a file sent to the bot, not yet attached to anything (the Inbox).
+
+    source_ref names the Telegram message, so running the same job again returns
+    the file saved the first time instead of making a copy.
+    """
+    ctx.require(Role.member)
+    size = len(data)
+    # The lock also serialises two runs of the same job.
+    used = await workspaces_service.lock_storage_used(uow, ctx.workspace_id)
+    key = f"ws/{ctx.workspace_id}/bot/{source_ref}/{_safe_name(original_name)}"
+    existing = await repository.get_by_key(uow.session, ctx.workspace_id, key)
+    if existing is not None:
+        if existing.deleted_at is not None:
+            raise FileDeleted()
+        return FileOut.model_validate(existing)
+
+    quota = get_settings().storage_quota_bytes
+    reserved = await repository.pending_bytes(uow.session, ctx.workspace_id, PENDING_RESERVATION)
+    if used + reserved + size > quota:
+        raise _quota_exceeded(used, quota)
+
+    # A retry writes the same key again, so a failed commit leaves no second object.
+    await storage.put_bytes(key, data, mime_type)
+    file = File(
+        id=new_id(),
+        workspace_id=ctx.workspace_id,
+        kind="image" if mime_type.startswith("image/") else "other",
+        source="bot",
+        storage_key=key,
+        original_name=original_name,
+        mime_type=mime_type,
+        size_bytes=size,
+        status="ready",
+        uploaded_by=ctx.user_id,
+        confirmed_at=func.now(),
+    )
+    repository.add(uow.session, file)
+    if not await workspaces_service.add_storage_used(uow, ctx.workspace_id, size, quota):
+        await storage.delete(key)
+        raise _quota_exceeded(used, quota)
+    await uow.session.flush()
+    await uow.session.refresh(file)
+    return FileOut.model_validate(file)
+
+
+async def _get_inbox_row(
+    uow: UnitOfWork,
+    ctx: WorkspaceCtx,
+    file_id: UUID,
+    *,
+    for_update: bool = False,
+) -> File:
+    file = await _get_file(uow, ctx, file_id, for_update=for_update)
+    if file.status != "ready":
+        raise NotFound("File not found")
+    if file.uploaded_by != ctx.user_id:
+        ctx.require(Role.admin)
+    if file.sample_id is not None or file.test_run_id is not None:
+        raise AlreadyAttached()
+    return file
+
+
+async def get_inbox_file(uow: UnitOfWork, ctx: WorkspaceCtx, file_id: UUID) -> FileOut:
+    """A file the caller may still attach: theirs, ready and not attached yet."""
+    ctx.require(Role.member)
+    return FileOut.model_validate(await _get_inbox_row(uow, ctx, file_id))
+
+
+async def attach(
+    uow: UnitOfWork,
+    ctx: WorkspaceCtx,
+    file_id: UUID,
+    *,
+    sample_id: UUID | None = None,
+    test_run_id: UUID | None = None,
+) -> FileOut:
+    """Move an Inbox file to a sample or to one of a sample's test runs."""
+    ctx.require(Role.member)
+    if (sample_id is None) == (test_run_id is None):
+        raise BadRequest("Give exactly one of sample_id or test_run_id")
+    file = await _get_inbox_row(uow, ctx, file_id, for_update=True)
+    if test_run_id is not None:
+        sample_id = (await run_service.get_run(uow, ctx, test_run_id)).sample_id
+    assert sample_id is not None  # noqa: S101
+    sample = await sample_service.get_sample(uow, ctx, sample_id)
+    project = await project_service.get_project(uow, ctx, sample.project_id)
+    if project.status == "archived":
+        raise ProjectArchived()
+    file.sample_id = sample_id
+    file.test_run_id = test_run_id
+    await uow.session.flush()
     return FileOut.model_validate(file)
 
 

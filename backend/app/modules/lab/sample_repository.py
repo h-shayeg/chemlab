@@ -5,7 +5,7 @@ from sqlalchemy import select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.lab.models import Sample, SampleCodeCounter
+from app.modules.lab.models import Project, Sample, SampleCodeCounter
 
 
 async def next_batch_no(
@@ -83,3 +83,20 @@ async def list_page(
 
 def add(session: AsyncSession, sample: Sample) -> None:
     session.add(sample)
+
+
+async def list_recent_active(session: AsyncSession, workspace_id: UUID, limit: int) -> list[Sample]:
+    """Newest samples of the workspace whose project still accepts changes."""
+    stmt = (
+        select(Sample)
+        .join(Project, Project.id == Sample.project_id)
+        .where(
+            Sample.workspace_id == workspace_id,
+            Sample.deleted_at.is_(None),
+            Project.status == "active",
+            Project.deleted_at.is_(None),
+        )
+        .order_by(Sample.created_at.desc(), Sample.id.desc())
+        .limit(limit)
+    )
+    return list((await session.scalars(stmt)).all())
