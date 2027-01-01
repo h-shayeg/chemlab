@@ -198,7 +198,7 @@ function RunDetail({
         </Section>
       ) : null}
 
-      <FilesSection ws={ws} target={{ runId: run.id }} />
+      <FilesSection ws={ws} target={{ runId: run.id }} testType={run.test_type_code} />
 
       {deletable ? (
         <div className="space-y-2 pt-2 text-center">

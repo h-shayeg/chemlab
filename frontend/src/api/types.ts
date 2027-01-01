@@ -29,5 +29,7 @@ export type ReportFormat = ReportOut["format"];
 export type InviteOut = components["schemas"]["InviteOut"];
 export type FileOut = components["schemas"]["FileOut"];
 export type PageFileOut = components["schemas"]["Page_FileOut_"];
+export type PreviewOut = components["schemas"]["PreviewOut"];
+export type Spectrum = components["schemas"]["Spectrum"];
 export type PresignIn = components["schemas"]["PresignIn"];
 export type PresignOut = components["schemas"]["PresignOut"];
