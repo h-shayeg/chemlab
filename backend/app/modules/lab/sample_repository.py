@@ -89,6 +89,23 @@ async def list_page(
     return list(result.all())
 
 
+async def list_for_project(
+    session: AsyncSession, workspace_id: UUID, project_id: UUID, limit: int
+) -> list[Sample]:
+    """A project's samples, oldest first."""
+    stmt = (
+        select(Sample)
+        .where(
+            Sample.workspace_id == workspace_id,
+            Sample.project_id == project_id,
+            Sample.deleted_at.is_(None),
+        )
+        .order_by(Sample.synthesis_date, Sample.created_at, Sample.id)
+        .limit(limit)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
 def add(session: AsyncSession, sample: Sample) -> None:
     session.add(sample)
 

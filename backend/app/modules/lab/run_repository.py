@@ -50,6 +50,23 @@ async def list_for_sample(
     return list(result.all())
 
 
+async def list_for_samples(
+    session: AsyncSession, workspace_id: UUID, sample_ids: list[UUID], limit: int
+) -> list[TestRun]:
+    """The runs of several samples, oldest first."""
+    stmt = (
+        select(TestRun)
+        .where(
+            TestRun.workspace_id == workspace_id,
+            TestRun.sample_id.in_(sample_ids),
+            TestRun.deleted_at.is_(None),
+        )
+        .order_by(TestRun.run_at, TestRun.attempt_no, TestRun.id)
+        .limit(limit)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
 async def has_live_children(
     session: AsyncSession,
     workspace_id: UUID,

@@ -16,6 +16,11 @@ async def list_active(session: AsyncSession) -> Sequence[TestType]:
     return result.scalars().all()
 
 
+async def list_all(session: AsyncSession) -> Sequence[TestType]:
+    """Also the retired types: old runs still use them."""
+    return (await session.scalars(select(TestType))).all()
+
+
 async def get_active(session: AsyncSession, code: str) -> TestType | None:
     stmt = select(TestType).where(
         TestType.code == code,

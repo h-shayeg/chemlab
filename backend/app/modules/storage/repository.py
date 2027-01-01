@@ -78,6 +78,7 @@ async def list_inbox(
         File.deleted_at.is_(None),
         File.sample_id.is_(None),
         File.test_run_id.is_(None),
+        File.source != "report",
     )
     if uploaded_by is not None:
         stmt = stmt.where(File.uploaded_by == uploaded_by)
