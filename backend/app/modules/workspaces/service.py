@@ -1,10 +1,18 @@
 from uuid import UUID
 
+from app.core.config import get_settings
 from app.core.context import Role, WorkspaceCtx
-from app.core.errors import Forbidden, NotFound, Unauthorized
+from app.core.errors import Forbidden, NotConfigured, NotFound, Unauthorized
+from app.core.logging import get_logger
 from app.core.uow import UnitOfWork
 from app.modules.workspaces import repository
-from app.modules.workspaces.schemas import SignInOut, TelegramUserIn, UserOut, WorkspaceOut
+from app.modules.workspaces.schemas import (
+    InviteOut,
+    SignInOut,
+    TelegramUserIn,
+    UserOut,
+    WorkspaceOut,
+)
 
 PERSONAL_WORKSPACE_NAME = "آزمایشگاه من"
 
@@ -51,6 +59,24 @@ async def get_me(uow: UnitOfWork, user_id: UUID) -> SignInOut:
     return SignInOut(
         user=UserOut.model_validate(user),
         workspaces=workspaces,
+    )
+
+
+async def get_invite(uow: UnitOfWork, user_id: UUID) -> InviteOut:
+    user = await repository.get_user(uow.session, user_id)
+    if user is None:
+        raise Unauthorized("User not found")
+    if user.is_blocked:
+        raise Forbidden("User is blocked")
+
+    # Built per request, so changing the bot changes every link.
+    username = get_settings().telegram_bot_username.strip().removeprefix("@")
+    if not username:
+        get_logger().error("invite_link_not_configured", setting="TELEGRAM_BOT_USERNAME")
+        raise NotConfigured("Invite links are not configured")
+    return InviteOut(
+        link=f"https://t.me/{username}?start=ref_{user.ref_code}",
+        invited_count=await repository.count_referred(uow.session, user.id),
     )
 
 

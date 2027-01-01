@@ -35,3 +35,8 @@ class WorkspaceOut(BaseModel):
 class SignInOut(BaseModel):
     user: UserOut
     workspaces: list[WorkspaceOut]
+
+
+class InviteOut(BaseModel):
+    link: str
+    invited_count: int

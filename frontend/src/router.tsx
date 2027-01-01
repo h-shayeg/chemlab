@@ -82,6 +82,12 @@ export function createRoutes(): RouteObject[] {
             Component: async () => (await import("./features/runs/RunFormPage")).RunFormPage,
           },
         },
+        {
+          path: "/invite",
+          lazy: {
+            Component: async () => (await import("./features/invite/InvitePage")).InvitePage,
+          },
+        },
         { path: "*", element: <NotFoundPage /> },
       ],
     },

@@ -124,3 +124,8 @@ async def list_for_user(
 
 async def get_user(session: AsyncSession, user_id: UUID) -> User | None:
     return await session.get(User, user_id)
+
+
+async def count_referred(session: AsyncSession, user_id: UUID) -> int:
+    stmt = select(func.count()).select_from(User).where(User.referred_by_user_id == user_id)
+    return (await session.execute(stmt)).scalar_one()
