@@ -12,6 +12,7 @@ from app.modules.lab.models import Project, Sample, TestRun
 from app.modules.reports.document import (
     LOCAL_TIME,
     ReportData,
+    ReportTooLarge,
     RunData,
     SampleData,
     TypeInfo,
@@ -20,10 +21,6 @@ from app.modules.reports.document import (
 # Keeps one report within the worker's memory and time.
 MAX_SAMPLES = 500
 MAX_RUNS = 2000
-
-
-class ReportTooLarge(Exception):
-    pass
 
 
 async def find_scope(

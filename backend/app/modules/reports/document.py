@@ -1,4 +1,4 @@
-"""Turns report data into a right-to-left Word file. No database, no network."""
+"""Report data, the rows both formats show, and the Word file. No database, no network."""
 
 import json
 import re
@@ -42,7 +42,7 @@ CONDITIONS = {
 
 # Characters XML cannot hold; one of them in a note would stop the whole report.
 _NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
-_PERSIAN = re.compile("[\u0590-\u08ff\ufb1d-\ufefc]")
+PERSIAN = re.compile("[\u0590-\u08ff\ufb1d-\ufefc]")
 # What may follow w:bidi inside pPr and sectPr, and w:szCs inside rPr.
 _AFTER_PPR_BIDI = (
     "w:adjustRightInd",
@@ -80,6 +80,10 @@ _AFTER_SZ_CS = (
     "w:specVanish",
     "w:oMath",
 )
+
+
+class ReportTooLarge(Exception):
+    pass
 
 
 @dataclass(frozen=True)
@@ -121,7 +125,7 @@ class ReportData:
     test_types: dict[str, TypeInfo]
 
 
-def _clean(text: str) -> str:
+def clean(text: str) -> str:
     return _NOT_XML.sub("", text)
 
 
@@ -155,7 +159,7 @@ def _reagent(item: Any) -> str:
     return ": ".join(parts)
 
 
-def _condition_rows(sample: SampleData) -> list[tuple[str, str]]:
+def condition_rows(sample: SampleData) -> list[tuple[str, str]]:
     rows = []
     # Known keys first and in a fixed order: the database does not keep one.
     keys = [k for k in CONDITIONS if k in sample.conditions]
@@ -188,14 +192,14 @@ def _metadata_lines(run: RunData, info: TypeInfo | None) -> str:
 def _write(paragraph: Paragraph, text: str, *, bold: bool = False) -> None:
     """One run per line, so a Latin line is not marked as right-to-left."""
     paragraph._p.get_or_add_pPr().insert_element_before(OxmlElement("w:bidi"), *_AFTER_PPR_BIDI)
-    for index, line in enumerate(_clean(text).split("\n")):
+    for index, line in enumerate(clean(text).split("\n")):
         if index:
             paragraph.add_run().add_break()
         run = paragraph.add_run(line)
         if bold:
             run.bold = True
             run.font.cs_bold = True
-        if _PERSIAN.search(line):
+        if PERSIAN.search(line):
             run.font.rtl = True
 
 
@@ -254,9 +258,23 @@ def _set_up(document: DocxDocument) -> None:
         properties.insert_element_before(size_cs, *_AFTER_SZ_CS)
 
 
-def _summary(document: DocxDocument, data: ReportData) -> None:
-    rows = [("کد", "نام ماده", "تاریخ سنتز", "وضعیت", "آزمایش‌ها")]
-    rows += [
+SUMMARY_HEADER: tuple[str, ...] = ("کد", "نام ماده", "تاریخ سنتز", "وضعیت", "آزمایش‌ها")
+RUNS_HEADER: tuple[str, ...] = ("آزمایش", "تاریخ", "وضعیت", "دستگاه و اپراتور", "مشخصات و یادداشت")
+NO_SAMPLES = "نمونه‌ای ثبت نشده است."
+NO_RUNS = "آزمایشی ثبت نشده است."
+
+
+def intro_lines(data: ReportData) -> str:
+    runs = sum(len(sample.runs) for sample in data.samples)
+    return (
+        f"تاریخ گزارش: {persian_date(data.created_on)}\n"
+        f"تعداد نمونه: {persian_number(len(data.samples))}، "
+        f"تعداد آزمایش: {persian_number(runs)}"
+    )
+
+
+def summary_rows(data: ReportData) -> list[tuple[str, ...]]:
+    rows: list[tuple[str, ...]] = [
         (
             sample.code,
             sample.material_name,
@@ -266,22 +284,11 @@ def _summary(document: DocxDocument, data: ReportData) -> None:
         )
         for sample in data.samples
     ]
-    _table(document, (3.8, 5.0, 3.4, 2.5, 2.3), rows)
+    return rows
 
 
-def _sample(document: DocxDocument, sample: SampleData, types: dict[str, TypeInfo]) -> None:
-    _heading(document, f"{sample.code} | {sample.material_name}", 2)
-    conditions = _condition_rows(sample)
-    if conditions:
-        _table(document, (4.0, 13.0), conditions, header=False)
-    if sample.notes:
-        _paragraph(document, f"یادداشت: {sample.notes}")
-    if not sample.runs:
-        _paragraph(document, "آزمایشی ثبت نشده است.")
-        return
-
-    _paragraph(document, "آزمایش‌ها:")
-    rows = [("آزمایش", "تاریخ", "وضعیت", "دستگاه و اپراتور", "مشخصات و یادداشت")]
+def run_rows(sample: SampleData, types: dict[str, TypeInfo]) -> list[tuple[str, ...]]:
+    rows: list[tuple[str, ...]] = []
     for run in sample.runs:
         info = types.get(run.test_type_code)
         name = f"{info.name_fa if info else run.test_type_code}\n{run.test_type_code}"
@@ -299,28 +306,37 @@ def _sample(document: DocxDocument, sample: SampleData, types: dict[str, TypeInf
                 details,
             )
         )
-    _table(document, (3.6, 2.8, 2.0, 2.8, 5.8), rows)
+    return rows
+
+
+def _sample(document: DocxDocument, sample: SampleData, types: dict[str, TypeInfo]) -> None:
+    _heading(document, f"{sample.code} | {sample.material_name}", 2)
+    conditions = condition_rows(sample)
+    if conditions:
+        _table(document, (4.0, 13.0), conditions, header=False)
+    if sample.notes:
+        _paragraph(document, f"یادداشت: {sample.notes}")
+    if not sample.runs:
+        _paragraph(document, NO_RUNS)
+        return
+
+    _paragraph(document, "آزمایش‌ها:")
+    _table(document, (3.6, 2.8, 2.0, 2.8, 5.8), [RUNS_HEADER, *run_rows(sample, types)])
 
 
 def render_docx(data: ReportData) -> bytes:
     document = Document()
     _set_up(document)
     _write(document.add_heading(level=0), f"گزارش: {data.title}")
-    runs = sum(len(sample.runs) for sample in data.samples)
-    _paragraph(
-        document,
-        f"تاریخ گزارش: {persian_date(data.created_on)}\n"
-        f"تعداد نمونه: {persian_number(len(data.samples))}، "
-        f"تعداد آزمایش: {persian_number(runs)}",
-    )
+    _paragraph(document, intro_lines(data))
     if data.description:
         _paragraph(document, data.description)
 
     if not data.samples:
-        _paragraph(document, "نمونه‌ای ثبت نشده است.")
+        _paragraph(document, NO_SAMPLES)
     else:
         _heading(document, "خلاصه نمونه‌ها", 1)
-        _summary(document, data)
+        _table(document, (3.8, 5.0, 3.4, 2.5, 2.3), [SUMMARY_HEADER, *summary_rows(data)])
         _heading(document, "جزئیات نمونه‌ها", 1)
         for sample in data.samples:
             _sample(document, sample, data.test_types)

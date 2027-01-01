@@ -2,6 +2,8 @@
 
 import asyncio
 import hashlib
+from collections.abc import Callable
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -11,7 +13,7 @@ from app.core.errors import NotFound
 from app.core.ids import new_id
 from app.core.uow import uow
 from app.modules.billing import entitlements
-from app.modules.reports import collect, document, repository
+from app.modules.reports import collect, document, pdf, repository
 from app.modules.storage import repository as files
 from app.modules.storage.models import File
 from app.modules.storage.provider import StorageProvider
@@ -19,6 +21,12 @@ from app.modules.storage.service import PENDING_RESERVATION
 from app.modules.workspaces import service as workspaces_service
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+FORMATS: dict[str, tuple[str, Callable[[document.ReportData], bytes]]] = {
+    "docx": (DOCX_TYPE, document.render_docx),
+    "pdf": ("application/pdf", pdf.render_pdf),
+}
+# Laying out a PDF takes a lot of memory, so the worker does one at a time.
+_pdf_turn = asyncio.Lock()
 # Longer than the job timeout, so a job still running is never failed.
 STALE_AFTER = timedelta(minutes=15)
 # Long enough for a new job to have been picked up.
@@ -33,13 +41,18 @@ class StorageFull(Exception):
 # Failures that trying again would not change.
 PERMANENT: dict[type[Exception], str] = {
     NotFound: "not_found",
-    collect.ReportTooLarge: "too_large",
+    document.ReportTooLarge: "too_large",
     StorageFull: "storage_full",
 }
 
 
-def _file_name(title: str) -> str:
-    return f"گزارش {' '.join(title.split())[:100]}.docx"
+def _file_name(title: str, fmt: str) -> str:
+    return f"گزارش {' '.join(title.split())[:100]}.{fmt}"
+
+
+def _key(workspace_id: UUID, job_id: UUID, fmt: str) -> str:
+    # One key per job, so a retry overwrites instead of leaving a second object.
+    return f"ws/{workspace_id}/reports/{job_id}/report.{fmt}"
 
 
 async def run(storage: StorageProvider, job_id: UUID) -> None:
@@ -51,7 +64,7 @@ async def run(storage: StorageProvider, job_id: UUID) -> None:
         job.status = "running"
         job.started_at = datetime.now(UTC)
         workspace_id, user_id = job.workspace_id, job.created_by
-        scope_type, scope_id = job.scope_type, job.scope_id
+        scope_type, scope_id, fmt = job.scope_type, job.scope_id, job.format
 
     async with uow() as unit:
         # Checked again here: the person may have left the workspace since asking.
@@ -59,10 +72,11 @@ async def run(storage: StorageProvider, job_id: UUID) -> None:
         data = await collect.collect(unit, ctx, scope_type, scope_id)
 
     # Building the file takes seconds of CPU; other jobs must keep running.
-    content = await asyncio.to_thread(document.render_docx, data)
-    # One key per job, so a retry overwrites instead of leaving a second object.
-    key = f"ws/{workspace_id}/reports/{job_id}/report.docx"
-    await storage.put_bytes(key, content, DOCX_TYPE)
+    mime_type, render = FORMATS[fmt]
+    async with _pdf_turn if fmt == "pdf" else nullcontext():
+        content = await asyncio.to_thread(render, data)
+    key = _key(workspace_id, job_id, fmt)
+    await storage.put_bytes(key, content, mime_type)
 
     async with uow() as unit:
         job = await repository.lock(unit.session, job_id)
@@ -83,8 +97,8 @@ async def run(storage: StorageProvider, job_id: UUID) -> None:
             kind="report",
             source="report",
             storage_key=key,
-            original_name=_file_name(data.title),
-            mime_type=DOCX_TYPE,
+            original_name=_file_name(data.title, fmt),
+            mime_type=mime_type,
             size_bytes=len(content),
             # Known already, so the file needs no processing job.
             sha256=hashlib.sha256(content).hexdigest(),
@@ -107,7 +121,7 @@ async def fail(storage: StorageProvider, job_id: UUID, code: str) -> None:
         job.status = "failed"
         job.error = code
         job.finished_at = datetime.now(UTC)
-        key = f"ws/{job.workspace_id}/reports/{job_id}/report.docx"
+        key = _key(job.workspace_id, job_id, job.format)
     # No file row points at the object, so nothing else would ever remove it.
     await storage.delete(key)
 
