@@ -67,4 +67,4 @@ This runs the linters, type checks, and the backend and frontend tests. It needs
 
 ## License
 
-Not chosen yet. Until a `LICENSE` file is added, all rights are reserved.
+[MIT](LICENSE). The bundled Vazirmatn font is under the [SIL Open Font License](backend/app/modules/reports/fonts/OFL.txt).
